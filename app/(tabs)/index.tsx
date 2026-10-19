@@ -1,0 +1,86 @@
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { ChallengeCard } from '@/components/ChallengeCard';
+import { RewardCard } from '@/components/RewardCard';
+import { Screen } from '@/components/Screen';
+import { ActivityCard } from '@/components/ActivityCard';
+import { ProgressRing } from '@/components/ui/ProgressRing';
+import { DEMO_FEED } from '@/lib/seed';
+import { getJoinedProgress, useChallengeStore } from '@/stores/challengeStore';
+import { useAuthStore } from '@/stores/authStore';
+
+export default function HomeScreen() {
+  const profile = useAuthStore((s) => s.profile);
+  const challenges = useChallengeStore((s) => s.challenges);
+  const rewards = useChallengeStore((s) => s.rewards);
+  const userId = useAuthStore((s) => s.sessionUserId) ?? 'demo-user';
+
+  const featured = challenges[0];
+  const featuredProgress = getJoinedProgress(featured.id, userId)?.ratio ?? 0.35;
+  const openRewards = rewards.filter((r) => !r.is_redeemed).slice(0, 2);
+
+  return (
+    <Screen>
+      <Text className="text-sm font-bold uppercase tracking-widest text-primary">NomadRun</Text>
+      <Text className="mt-2 text-3xl font-black text-ink">
+        Hey {profile?.full_name?.split(' ')[0] ?? 'Runner'}
+      </Text>
+      <Text className="mt-1 text-muted">Ulaanbaatar · running only</Text>
+
+      <View className="mt-6 flex-row items-center gap-4 rounded-3xl border border-border bg-surface p-4">
+        <ProgressRing
+          progress={Math.min(1, (profile?.current_streak ?? 0) / 7)}
+          label={`${profile?.current_streak ?? 0}`}
+          sublabel="streak"
+        />
+        <View className="flex-1">
+          <Text className="text-lg font-extrabold text-ink">Current streak</Text>
+          <Text className="mt-1 text-sm text-muted">
+            Longest {profile?.longest_streak ?? 0} days · Goal {profile?.weekly_goal_km ?? 25} km/week
+          </Text>
+        </View>
+      </View>
+
+      <Pressable
+        onPress={() => router.push('/run/prepare')}
+        className="mt-6 items-center rounded-full bg-primary py-5"
+      >
+        <Text className="text-lg font-black text-bg">Start Run</Text>
+      </Pressable>
+
+      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">Featured challenge</Text>
+      <ChallengeCard challenge={featured} progress={featuredProgress} participants={128} />
+
+      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">Challenges for you</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="-mx-1">
+        <View className="flex-row gap-3 px-1">
+          {challenges.slice(0, 4).map((c) => (
+            <View key={c.id} style={{ width: 280 }}>
+              <ChallengeCard
+                challenge={c}
+                progress={getJoinedProgress(c.id, userId)?.ratio ?? 0}
+              />
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+
+      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">Your rewards</Text>
+      <View className="gap-3">
+        {openRewards.map((r) => (
+          <RewardCard key={r.id} reward={r} />
+        ))}
+      </View>
+
+      <View className="mt-8 flex-row items-center justify-between">
+        <Text className="text-lg font-extrabold text-ink">Community pulse</Text>
+        <Pressable onPress={() => router.push('/(tabs)/community')}>
+          <Text className="font-bold text-primary">See all</Text>
+        </Pressable>
+      </View>
+      <View className="mt-3">
+        <ActivityCard post={DEMO_FEED[0]} />
+      </View>
+    </Screen>
+  );
+}

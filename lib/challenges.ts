@@ -1,0 +1,129 @@
+import type {
+  Challenge,
+  ChallengeParticipant,
+  LocalRunDraft,
+  ParticipantStatus,
+} from '@/types';
+
+export type ProgressUpdate = {
+  progress_distance_meters: number;
+  progress_run_count: number;
+  status: ParticipantStatus;
+  completed: boolean;
+};
+
+function dayKey(iso: string) {
+  return iso.slice(0, 10);
+}
+
+export function evaluateChallengeProgress(
+  challenge: Challenge,
+  participant: ChallengeParticipant,
+  runs: LocalRunDraft[],
+  newRun?: LocalRunDraft,
+): ProgressUpdate {
+  const allRuns = newRun ? [...runs, newRun] : runs;
+  const windowRuns = allRuns.filter((r) => {
+    const t = new Date(r.startedAt).getTime();
+    return (
+      t >= new Date(challenge.start_date).getTime() &&
+      t <= new Date(challenge.end_date).getTime()
+    );
+  });
+
+  let progress_distance_meters = 0;
+  let progress_run_count = windowRuns.length;
+  let completed = false;
+
+  switch (challenge.challenge_type) {
+    case 'single_distance': {
+      const need = challenge.required_distance_meters ?? 0;
+      const best = Math.max(0, ...windowRuns.map((r) => r.distanceMeters));
+      progress_distance_meters = Math.min(best, need);
+      progress_run_count = windowRuns.filter((r) => r.distanceMeters >= need).length;
+      completed = best >= need;
+      if (
+        challenge.required_max_duration_seconds != null &&
+        newRun &&
+        !(
+          newRun.distanceMeters >= need &&
+          newRun.durationSeconds <= challenge.required_max_duration_seconds
+        )
+      ) {
+        // pace/single with duration handled below; keep single_distance pure
+      }
+      break;
+    }
+    case 'pace': {
+      const need = challenge.required_distance_meters ?? 0;
+      const maxDur = challenge.required_max_duration_seconds ?? Number.POSITIVE_INFINITY;
+      const maxPace =
+        challenge.required_max_average_pace_seconds_per_km ?? Number.POSITIVE_INFINITY;
+      const hit = windowRuns.some(
+        (r) =>
+          r.distanceMeters >= need &&
+          r.durationSeconds <= maxDur &&
+          r.averagePaceSecondsPerKm <= maxPace,
+      );
+      const qualifying = windowRuns.filter(
+        (r) =>
+          r.distanceMeters >= need &&
+          r.durationSeconds <= maxDur &&
+          r.averagePaceSecondsPerKm <= maxPace,
+      );
+      progress_distance_meters = Math.max(0, ...qualifying.map((r) => r.distanceMeters), 0);
+      progress_run_count = qualifying.length;
+      completed = hit;
+      break;
+    }
+    case 'total_distance': {
+      const need = challenge.required_distance_meters ?? 0;
+      progress_distance_meters = windowRuns.reduce((s, r) => s + r.distanceMeters, 0);
+      completed = progress_distance_meters >= need;
+      break;
+    }
+    case 'streak': {
+      const need = challenge.required_run_count ?? 3;
+      const days = Array.from(new Set(windowRuns.map((r) => dayKey(r.startedAt)))).sort();
+      let streak = 0;
+      let best = 0;
+      for (let i = 0; i < days.length; i++) {
+        if (i === 0) {
+          streak = 1;
+        } else {
+          const prev = new Date(days[i - 1]).getTime();
+          const curr = new Date(days[i]).getTime();
+          streak = curr - prev === 86_400_000 ? streak + 1 : 1;
+        }
+        best = Math.max(best, streak);
+      }
+      progress_run_count = best;
+      progress_distance_meters = windowRuns.reduce((s, r) => s + r.distanceMeters, 0);
+      completed = best >= need;
+      break;
+    }
+  }
+
+  if (participant.status === 'completed') {
+    completed = true;
+  }
+
+  return {
+    progress_distance_meters,
+    progress_run_count,
+    status: completed ? 'completed' : 'joined',
+    completed,
+  };
+}
+
+export function challengeProgressRatio(challenge: Challenge, p: ChallengeParticipant) {
+  if (challenge.challenge_type === 'streak') {
+    const need = challenge.required_run_count ?? 1;
+    return Math.min(1, p.progress_run_count / need);
+  }
+  if (challenge.challenge_type === 'total_distance' || challenge.challenge_type === 'single_distance' || challenge.challenge_type === 'pace') {
+    const need = challenge.required_distance_meters ?? 1;
+    return Math.min(1, p.progress_distance_meters / need);
+  }
+  return 0;
+}

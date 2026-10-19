@@ -1,0 +1,142 @@
+export type RunType = 'easy' | 'tempo' | 'long' | 'race';
+
+export type ChallengeType =
+  | 'single_distance'
+  | 'total_distance'
+  | 'streak'
+  | 'pace';
+
+export type ParticipantStatus = 'joined' | 'completed' | 'expired';
+
+export type GpsPoint = {
+  latitude: number;
+  longitude: number;
+  altitude: number | null;
+  speed: number | null;
+  accuracy: number | null;
+  timestamp: number;
+};
+
+export type KmSplit = {
+  km: number;
+  durationSeconds: number;
+  paceSecondsPerKm: number;
+};
+
+export type LocalRunDraft = {
+  id: string;
+  userId: string | null;
+  title: string;
+  runType: RunType;
+  distanceMeters: number;
+  durationSeconds: number;
+  movingDurationSeconds: number;
+  averagePaceSecondsPerKm: number;
+  bestPaceSecondsPerKm: number;
+  calories: number;
+  startedAt: string;
+  endedAt: string;
+  routePolyline: string;
+  gpsPoints: GpsPoint[];
+  splits: KmSplit[];
+  photoUri?: string;
+  caption?: string;
+  isPublic: boolean;
+  synced: boolean;
+  createdAt: string;
+};
+
+export type Profile = {
+  id: string;
+  username: string;
+  full_name: string;
+  city: string;
+  avatar_url: string | null;
+  weekly_goal_km: number;
+  total_distance_meters: number;
+  total_runs: number;
+  current_streak: number;
+  longest_streak: number;
+  created_at: string;
+};
+
+export type Challenge = {
+  id: string;
+  title: string;
+  description: string;
+  challenge_type: ChallengeType;
+  required_distance_meters: number | null;
+  required_run_count: number | null;
+  required_max_duration_seconds: number | null;
+  required_max_average_pace_seconds_per_km: number | null;
+  start_date: string;
+  end_date: string;
+  reward_title: string;
+  reward_description: string;
+  discount_percent: number | null;
+  partner_name: string;
+  partner_logo_url: string | null;
+  max_participants: number | null;
+  is_active: boolean;
+  filter_tag: string;
+};
+
+export type ChallengeParticipant = {
+  id: string;
+  challenge_id: string;
+  user_id: string;
+  joined_at: string;
+  progress_distance_meters: number;
+  progress_run_count: number;
+  status: ParticipantStatus;
+};
+
+export type Reward = {
+  id: string;
+  challenge_id: string;
+  user_id: string;
+  code: string;
+  qr_payload: string;
+  discount_percent: number | null;
+  partner_name: string;
+  reward_title: string;
+  expires_at: string;
+  is_redeemed: boolean;
+  redeemed_at: string | null;
+};
+
+export type RunRecord = {
+  id: string;
+  user_id: string;
+  title: string;
+  run_type: RunType;
+  distance_meters: number;
+  duration_seconds: number;
+  average_pace_seconds_per_km: number;
+  best_pace_seconds_per_km: number;
+  calories: number;
+  started_at: string;
+  ended_at: string;
+  route_polyline: string;
+  gps_points: GpsPoint[];
+  photo_url: string | null;
+  caption: string | null;
+  is_public: boolean;
+  created_at: string;
+  profiles?: Pick<Profile, 'username' | 'full_name' | 'avatar_url' | 'city'>;
+};
+
+export type FeedPost = RunRecord & {
+  likes_count: number;
+  liked_by_me: boolean;
+  challenge_badges: string[];
+};
+
+export type LeaderboardEntry = {
+  user_id: string;
+  username: string;
+  full_name: string;
+  avatar_url: string | null;
+  value: number;
+  rank: number;
+};
