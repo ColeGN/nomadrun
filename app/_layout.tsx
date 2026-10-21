@@ -1,3 +1,5 @@
+import { ClerkProvider, useAuth, useUser } from '@clerk/expo';
+import { tokenCache } from '@clerk/expo/token-cache';
 import '@/lib/locationTask';
 import '../global.css';
 
@@ -11,11 +13,30 @@ import { useAuthStore } from '@/stores/authStore';
 import { useChallengeStore } from '@/stores/challengeStore';
 import { useRunStore } from '@/stores/runStore';
 
+const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
+
+if (!publishableKey) {
+  throw new Error(
+    'Missing EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY. Copy .env.example to .env, paste your pk_test_ key from https://dashboard.clerk.com/~/api-keys, then restart Expo.',
+  );
+}
+
 export default function RootLayout() {
+  return (
+    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+      <RootNavigator />
+    </ClerkProvider>
+  );
+}
+
+function RootNavigator() {
+  const { isLoaded, isSignedIn, userId } = useAuth({ treatPendingAsSignedOut: false });
+  const { user } = useUser();
   const hydrated = useAuthStore((s) => s.hydrated);
   const sessionUserId = useAuthStore((s) => s.sessionUserId);
   const profile = useAuthStore((s) => s.profile);
   const hydrateAuth = useAuthStore((s) => s.hydrate);
+  const setClerkSession = useAuthStore((s) => s.setClerkSession);
   const hydrateRuns = useRunStore((s) => s.hydrate);
   const hydrateChallenges = useChallengeStore((s) => s.hydrate);
   const segments = useSegments();
@@ -29,24 +50,43 @@ export default function RootLayout() {
   }, [hydrateAuth, hydrateRuns]);
 
   useEffect(() => {
+    if (!isLoaded) return;
+    void (async () => {
+      if (isSignedIn && userId) {
+        await setClerkSession(userId, {
+          full_name: user?.fullName ?? [user?.firstName, user?.lastName].filter(Boolean).join(' '),
+          username: user?.username ?? user?.primaryEmailAddress?.emailAddress?.split('@')[0],
+          image_url: user?.imageUrl,
+        });
+      } else {
+        await setClerkSession(null);
+      }
+    })();
+  }, [isLoaded, isSignedIn, userId, user, setClerkSession]);
+
+  useEffect(() => {
     if (sessionUserId) void hydrateChallenges(sessionUserId);
   }, [sessionUserId, hydrateChallenges]);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!isLoaded || !hydrated) return;
     const root = String(segments[0] ?? '');
     const inAuth = root === '(auth)';
-    if (!sessionUserId && !inAuth) {
+
+    if (!isSignedIn && !inAuth) {
       router.replace('/welcome' as never);
       return;
     }
-    if (sessionUserId && inAuth) {
+
+    if (isSignedIn && inAuth) {
+      const route = String((segments as string[])[1] ?? '');
+      if (route === 'onboarding') return;
       const needsOnboarding = !profile?.full_name;
       router.replace((needsOnboarding ? '/onboarding' : '/(tabs)') as never);
     }
-  }, [hydrated, sessionUserId, profile?.full_name, segments, router]);
+  }, [isLoaded, hydrated, isSignedIn, profile?.full_name, segments, router]);
 
-  if (!hydrated) {
+  if (!isLoaded || !hydrated) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={colors.primary} size="large" />

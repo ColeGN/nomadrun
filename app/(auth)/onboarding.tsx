@@ -5,15 +5,14 @@ import { router } from 'expo-router';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { colors } from '@/constants/theme';
-import { isSupabaseConfigured } from '@/lib/supabase';
 import { useAuthStore } from '@/stores/authStore';
 
 export default function OnboardingScreen() {
-  const continueDemo = useAuthStore((s) => s.continueDemo);
+  const profile = useAuthStore((s) => s.profile);
   const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
-  const [name, setName] = useState('Nomad Runner');
-  const [city, setCity] = useState('Ulaanbaatar');
-  const [goal, setGoal] = useState('25');
+  const [name, setName] = useState(profile?.full_name || 'Nomad Runner');
+  const [city, setCity] = useState(profile?.city || 'Ulaanbaatar');
+  const [goal, setGoal] = useState(String(profile?.weekly_goal_km || 25));
   const [loading, setLoading] = useState(false);
   const [permNote, setPermNote] = useState<string | null>(null);
 
@@ -21,15 +20,11 @@ export default function OnboardingScreen() {
     try {
       setLoading(true);
       const weekly = Number(goal) || 25;
-      if (!isSupabaseConfigured) {
-        await continueDemo(name.trim(), weekly);
-      } else {
-        await completeOnboarding({
-          full_name: name.trim(),
-          city: city.trim() || 'Ulaanbaatar',
-          weekly_goal_km: weekly,
-        });
-      }
+      await completeOnboarding({
+        full_name: name.trim(),
+        city: city.trim() || 'Ulaanbaatar',
+        weekly_goal_km: weekly,
+      });
 
       const fg = await Location.requestForegroundPermissionsAsync();
       if (fg.status !== 'granted') {

@@ -1,3 +1,5 @@
+import { useClerk } from '@clerk/expo';
+import { UserButton } from '@clerk/expo/native-components';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen } from '@/components/Screen';
@@ -9,9 +11,9 @@ import { useChallengeStore } from '@/stores/challengeStore';
 import { useRunStore } from '@/stores/runStore';
 
 export default function ProfileScreen() {
+  const { signOut } = useClerk();
   const profile = useAuthStore((s) => s.profile);
-  const signOut = useAuthStore((s) => s.signOut);
-  const demoMode = useAuthStore((s) => s.demoMode);
+  const clearLocalSession = useAuthStore((s) => s.clearLocalSession);
   const history = useRunStore((s) => s.history);
   const rewards = useChallengeStore((s) => s.rewards);
   const completed = useChallengeStore((s) =>
@@ -22,11 +24,15 @@ export default function ProfileScreen() {
 
   return (
     <Screen>
-      <Text className="text-3xl font-black text-ink">{profile?.full_name ?? 'Runner'}</Text>
-      <Text className="mt-1 text-muted">
-        @{profile?.username ?? 'runner'} · {profile?.city ?? 'Ulaanbaatar'}
-        {demoMode ? ' · Demo' : ''}
-      </Text>
+      <View className="mt-2 flex-row items-center justify-between">
+        <View className="flex-1 pr-3">
+          <Text className="text-3xl font-black text-ink">{profile?.full_name ?? 'Runner'}</Text>
+          <Text className="mt-1 text-muted">
+            @{profile?.username ?? 'runner'} · {profile?.city ?? 'Ulaanbaatar'}
+          </Text>
+        </View>
+        <UserButton />
+      </View>
 
       <View className="mt-6 flex-row gap-3">
         <RunStatCard
@@ -61,6 +67,7 @@ export default function ProfileScreen() {
           variant="ghost"
           onPress={async () => {
             await signOut();
+            await clearLocalSession();
             router.replace('/welcome');
           }}
         />

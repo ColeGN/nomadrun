@@ -2,7 +2,6 @@ import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Screen } from '@/components/Screen';
-import { isSupabaseConfigured } from '@/lib/supabase';
 
 export default function WelcomeScreen() {
   return (
@@ -19,26 +18,12 @@ export default function WelcomeScreen() {
       </View>
 
       <View className="mt-12 gap-3">
-        {isSupabaseConfigured ? (
-          <>
-            <PrimaryButton label="Create account" onPress={() => router.push('/signup')} />
-            <PrimaryButton
-              label="Log in"
-              variant="ghost"
-              onPress={() => router.push('/login')}
-            />
-          </>
-        ) : (
-          <PrimaryButton
-            label="Continue in demo mode"
-            onPress={() => router.push('/onboarding')}
-          />
-        )}
+        <PrimaryButton label="Continue with Clerk" onPress={() => router.push('/sign-in')} />
       </View>
 
       <Text className="mt-8 text-xs leading-5 text-muted">
-        Location access is used only to track your runs inside NomadRun. We never
-        connect to Apple Health, Google Fit, or Strava.
+        Sign in with Google or an email code. Location access is used only to track
+        your runs inside NomadRun.
       </Text>
     </Screen>
   );
