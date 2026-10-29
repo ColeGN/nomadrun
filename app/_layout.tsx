@@ -116,6 +116,7 @@ function RootNavigator() {
         <Stack.Screen name="challenge/[id]" options={{ title: 'Challenge' }} />
         <Stack.Screen name="reward/[id]" options={{ title: 'Reward' }} />
         <Stack.Screen name="share/[runId]" options={{ title: 'Share story', presentation: 'modal' }} />
+        <Stack.Screen name="profile/edit" options={{ title: 'Edit profile', presentation: 'modal' }} />
       </Stack>
     </GestureHandlerRootView>
   );

@@ -59,7 +59,8 @@ const config = {
     [
       'expo-image-picker',
       {
-        photosPermission: 'Allow NomadRun to attach a photo to your run post.',
+        photosPermission:
+          'Allow NomadRun to set your profile picture and attach photos to run posts.',
       },
     ],
     [
