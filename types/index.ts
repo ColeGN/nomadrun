@@ -4,7 +4,8 @@ export type ChallengeType =
   | 'single_distance'
   | 'total_distance'
   | 'streak'
-  | 'pace';
+  | 'pace'
+  | 'steps';
 
 export type ParticipantStatus = 'joined' | 'completed' | 'expired';
 
@@ -46,12 +47,19 @@ export type LocalRunDraft = {
   createdAt: string;
 };
 
+export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced' | 'elite';
+
 export type Profile = {
   id: string;
   username: string;
   full_name: string;
   city: string;
   avatar_url: string | null;
+  bio: string;
+  interests: string[];
+  preferred_run_types: RunType[];
+  experience_level: ExperienceLevel;
+  preferred_distance_km: number;
   weekly_goal_km: number;
   total_distance_meters: number;
   total_runs: number;
@@ -67,6 +75,7 @@ export type Challenge = {
   challenge_type: ChallengeType;
   required_distance_meters: number | null;
   required_run_count: number | null;
+  required_steps: number | null;
   required_max_duration_seconds: number | null;
   required_max_average_pace_seconds_per_km: number | null;
   start_date: string;
@@ -88,6 +97,7 @@ export type ChallengeParticipant = {
   joined_at: string;
   progress_distance_meters: number;
   progress_run_count: number;
+  progress_steps: number;
   status: ParticipantStatus;
 };
 

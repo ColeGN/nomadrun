@@ -12,8 +12,8 @@ export default function WelcomeScreen() {
           Run. Earn.{'\n'}Share.
         </Text>
         <Text className="mt-4 text-base leading-6 text-muted">
-          Built-in GPS tracking for Ulaanbaatar runners. Join local challenges,
-          unlock café discounts, and share your story — no Strava required.
+          GPS runs plus Apple Health / Health Connect steps and km for challenges.
+          Join local challenges, unlock café discounts, and share your story.
         </Text>
       </View>
 
@@ -22,8 +22,8 @@ export default function WelcomeScreen() {
       </View>
 
       <Text className="mt-8 text-xs leading-5 text-muted">
-        Sign in with Google or an email code. Location access is used only to track
-        your runs inside NomadRun.
+        Sign in with Google or an email code. Location tracks GPS runs; Health
+        permissions power step and distance challenges after you join.
       </Text>
     </Screen>
   );

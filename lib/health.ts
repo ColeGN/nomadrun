@@ -1,0 +1,140 @@
+import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+
+export type HealthActivity = {
+  steps: number;
+  distanceMeters: number;
+};
+
+const EMPTY: HealthActivity = { steps: 0, distanceMeters: 0 };
+
+/** Minimal surface we call — avoid importing the native package for typing. */
+type HealthKitLike = {
+  isAvailable: () => boolean;
+  requestAuthorization: (opts: {
+    toRead: string[];
+    toShare: string[];
+  }) => Promise<unknown>;
+  queryStatistics: (opts: {
+    type: string;
+    unit: string;
+    from: Date;
+    to: Date;
+    options: number;
+  }) => Promise<{ sum?: number }>;
+  QuantityType: { stepCount: string; distanceWalkingRunning: string };
+  Unit: { count: string; meter: string };
+  StatisticsOption: { cumulativeSum: number };
+};
+
+function startOfToday() {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+/** Custom native modules (HealthKit) are not in Expo Go. */
+function isExpoGo(): boolean {
+  return (
+    Constants.appOwnership === 'expo' ||
+    Constants.executionEnvironment === 'storeClient'
+  );
+}
+
+function hasNativeHealthKit(): boolean {
+  if (Platform.OS === 'web' || isExpoGo()) return false;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { requireOptionalNativeModule } = require('expo-modules-core') as {
+      requireOptionalNativeModule: (name: string) => unknown;
+    };
+    return Boolean(requireOptionalNativeModule('ExpoHealthKit'));
+  } catch {
+    return false;
+  }
+}
+
+async function loadKit(): Promise<HealthKitLike | null> {
+  if (!hasNativeHealthKit()) return null;
+  try {
+    // Only reached in a real native build that links ExpoHealthKit.
+    const mod = (await import(
+      /* webpackIgnore: true */
+      '@appeeky/expo-healthkit'
+    )) as HealthKitLike;
+    return mod;
+  } catch {
+    return null;
+  }
+}
+
+export async function isHealthAvailable(): Promise<boolean> {
+  const HealthKit = await loadKit();
+  if (!HealthKit) return false;
+  try {
+    return HealthKit.isAvailable();
+  } catch {
+    return false;
+  }
+}
+
+export async function requestHealthPermissions(): Promise<boolean> {
+  if (isExpoGo()) return false;
+  const HealthKit = await loadKit();
+  if (!HealthKit || !HealthKit.isAvailable()) return false;
+  try {
+    await HealthKit.requestAuthorization({
+      toRead: [
+        HealthKit.QuantityType.stepCount,
+        HealthKit.QuantityType.distanceWalkingRunning,
+      ],
+      toShare: [],
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function getActivitySince(from: Date): Promise<HealthActivity> {
+  if (isExpoGo()) return EMPTY;
+  const HealthKit = await loadKit();
+  if (!HealthKit || !HealthKit.isAvailable()) return EMPTY;
+
+  const to = new Date();
+  const fromDate = from.getTime() > to.getTime() ? to : from;
+
+  try {
+    const [stepsStats, distanceStats] = await Promise.all([
+      HealthKit.queryStatistics({
+        type: HealthKit.QuantityType.stepCount,
+        unit: HealthKit.Unit.count,
+        from: fromDate,
+        to,
+        options: HealthKit.StatisticsOption.cumulativeSum,
+      }),
+      HealthKit.queryStatistics({
+        type: HealthKit.QuantityType.distanceWalkingRunning,
+        unit: HealthKit.Unit.meter,
+        from: fromDate,
+        to,
+        options: HealthKit.StatisticsOption.cumulativeSum,
+      }),
+    ]);
+
+    return {
+      steps: Math.max(0, Math.round(stepsStats.sum ?? 0)),
+      distanceMeters: Math.max(0, distanceStats.sum ?? 0),
+    };
+  } catch {
+    return EMPTY;
+  }
+}
+
+export async function getTodayActivity(): Promise<HealthActivity> {
+  return getActivitySince(startOfToday());
+}
+
+export function isHealthBackedChallenge(type: string) {
+  return type === 'total_distance' || type === 'steps';
+}

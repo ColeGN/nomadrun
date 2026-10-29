@@ -43,7 +43,6 @@ const config = {
   plugins: [
     'expo-router',
     'expo-secure-store',
-    'expo-sharing',
     'expo-web-browser',
     'expo-dev-client',
     '@clerk/expo',
@@ -61,6 +60,15 @@ const config = {
       'expo-image-picker',
       {
         photosPermission: 'Allow NomadRun to attach a photo to your run post.',
+      },
+    ],
+    [
+      '@appeeky/expo-healthkit',
+      {
+        healthSharePermission:
+          'Allow NomadRun to read your steps and walking/running distance for challenges.',
+        healthUpdatePermission: 'Allow NomadRun to save workout data to Apple Health.',
+        isBackgroundDeliveryEnabled: false,
       },
     ],
   ],

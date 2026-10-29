@@ -1,0 +1,9 @@
+nodeLinker: hoisted
+
+# Keep react / react-dom in lockstep (Clerk pulls react-dom for web paths).
+overrides:
+  react-dom: 19.3.0
+
+allowBuilds:
+  browser-tabs-lock: true
+  core-js: true

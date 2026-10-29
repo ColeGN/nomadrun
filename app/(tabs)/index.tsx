@@ -1,10 +1,13 @@
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { ChallengeCard } from '@/components/ChallengeCard';
 import { RewardCard } from '@/components/RewardCard';
 import { Screen } from '@/components/Screen';
 import { ActivityCard } from '@/components/ActivityCard';
 import { ProgressRing } from '@/components/ui/ProgressRing';
+import { metersToKm } from '@/lib/format';
+import { getTodayActivity, type HealthActivity } from '@/lib/health';
 import { DEMO_FEED } from '@/lib/seed';
 import { getJoinedProgress, useChallengeStore } from '@/stores/challengeStore';
 import { useAuthStore } from '@/stores/authStore';
@@ -13,11 +16,22 @@ export default function HomeScreen() {
   const profile = useAuthStore((s) => s.profile);
   const challenges = useChallengeStore((s) => s.challenges);
   const rewards = useChallengeStore((s) => s.rewards);
+  const syncHealthProgress = useChallengeStore((s) => s.syncHealthProgress);
   const userId = useAuthStore((s) => s.sessionUserId) ?? 'demo-user';
+  const [today, setToday] = useState<HealthActivity>({ steps: 0, distanceMeters: 0 });
 
-  const featured = challenges[0];
-  const featuredProgress = getJoinedProgress(featured.id, userId)?.ratio ?? 0.35;
+  const featured = challenges.find((c) => c.challenge_type === 'steps') ?? challenges[0];
+  const featuredProgress = getJoinedProgress(featured.id, userId)?.ratio ?? 0;
   const openRewards = rewards.filter((r) => !r.is_redeemed).slice(0, 2);
+
+  useFocusEffect(
+    useCallback(() => {
+      void (async () => {
+        setToday(await getTodayActivity());
+        await syncHealthProgress(userId);
+      })();
+    }, [syncHealthProgress, userId]),
+  );
 
   return (
     <Screen>
@@ -25,9 +39,22 @@ export default function HomeScreen() {
       <Text className="mt-2 text-3xl font-black text-ink">
         Hey {profile?.full_name?.split(' ')[0] ?? 'Runner'}
       </Text>
-      <Text className="mt-1 text-muted">Ulaanbaatar · running only</Text>
+      <Text className="mt-1 text-muted">Ulaanbaatar · GPS + Health challenges</Text>
 
-      <View className="mt-6 flex-row items-center gap-4 rounded-3xl border border-border bg-surface p-4">
+      <View className="mt-6 flex-row gap-3">
+        <View className="flex-1 rounded-3xl border border-border bg-surface p-4">
+          <Text className="text-xs font-semibold uppercase text-muted">Today steps</Text>
+          <Text className="mt-1 text-2xl font-black text-ink">{today.steps.toLocaleString()}</Text>
+        </View>
+        <View className="flex-1 rounded-3xl border border-border bg-surface p-4">
+          <Text className="text-xs font-semibold uppercase text-muted">Today km</Text>
+          <Text className="mt-1 text-2xl font-black text-ink">
+            {metersToKm(today.distanceMeters, 1)}
+          </Text>
+        </View>
+      </View>
+
+      <View className="mt-3 flex-row items-center gap-4 rounded-3xl border border-border bg-surface p-4">
         <ProgressRing
           progress={Math.min(1, (profile?.current_streak ?? 0) / 7)}
           label={`${profile?.current_streak ?? 0}`}

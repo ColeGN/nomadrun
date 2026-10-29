@@ -4,10 +4,13 @@ import type {
   LocalRunDraft,
   ParticipantStatus,
 } from '@/types';
+import type { HealthActivity } from '@/lib/health';
+import { isHealthBackedChallenge } from '@/lib/health';
 
 export type ProgressUpdate = {
   progress_distance_meters: number;
   progress_run_count: number;
+  progress_steps: number;
   status: ParticipantStatus;
   completed: boolean;
 };
@@ -22,6 +25,16 @@ export function evaluateChallengeProgress(
   runs: LocalRunDraft[],
   newRun?: LocalRunDraft,
 ): ProgressUpdate {
+  if (isHealthBackedChallenge(challenge.challenge_type)) {
+    return {
+      progress_distance_meters: participant.progress_distance_meters,
+      progress_run_count: participant.progress_run_count,
+      progress_steps: participant.progress_steps,
+      status: participant.status,
+      completed: participant.status === 'completed',
+    };
+  }
+
   const allRuns = newRun ? [...runs, newRun] : runs;
   const windowRuns = allRuns.filter((r) => {
     const t = new Date(r.startedAt).getTime();
@@ -42,16 +55,6 @@ export function evaluateChallengeProgress(
       progress_distance_meters = Math.min(best, need);
       progress_run_count = windowRuns.filter((r) => r.distanceMeters >= need).length;
       completed = best >= need;
-      if (
-        challenge.required_max_duration_seconds != null &&
-        newRun &&
-        !(
-          newRun.distanceMeters >= need &&
-          newRun.durationSeconds <= challenge.required_max_duration_seconds
-        )
-      ) {
-        // pace/single with duration handled below; keep single_distance pure
-      }
       break;
     }
     case 'pace': {
@@ -76,12 +79,6 @@ export function evaluateChallengeProgress(
       completed = hit;
       break;
     }
-    case 'total_distance': {
-      const need = challenge.required_distance_meters ?? 0;
-      progress_distance_meters = windowRuns.reduce((s, r) => s + r.distanceMeters, 0);
-      completed = progress_distance_meters >= need;
-      break;
-    }
     case 'streak': {
       const need = challenge.required_run_count ?? 3;
       const days = Array.from(new Set(windowRuns.map((r) => dayKey(r.startedAt)))).sort();
@@ -102,6 +99,8 @@ export function evaluateChallengeProgress(
       completed = best >= need;
       break;
     }
+    default:
+      break;
   }
 
   if (participant.status === 'completed') {
@@ -111,6 +110,36 @@ export function evaluateChallengeProgress(
   return {
     progress_distance_meters,
     progress_run_count,
+    progress_steps: participant.progress_steps ?? 0,
+    status: completed ? 'completed' : 'joined',
+    completed,
+  };
+}
+
+/** Progress from Health activity recorded since join (starts at 0). */
+export function evaluateHealthProgress(
+  challenge: Challenge,
+  participant: ChallengeParticipant,
+  activity: HealthActivity,
+): ProgressUpdate {
+  let progress_distance_meters = participant.progress_distance_meters;
+  let progress_steps = participant.progress_steps;
+  let completed = participant.status === 'completed';
+
+  if (challenge.challenge_type === 'total_distance') {
+    const need = challenge.required_distance_meters ?? 0;
+    progress_distance_meters = Math.min(activity.distanceMeters, need || activity.distanceMeters);
+    completed = need > 0 && activity.distanceMeters >= need;
+  } else if (challenge.challenge_type === 'steps') {
+    const need = challenge.required_steps ?? 0;
+    progress_steps = Math.min(activity.steps, need || activity.steps);
+    completed = need > 0 && activity.steps >= need;
+  }
+
+  return {
+    progress_distance_meters,
+    progress_run_count: participant.progress_run_count,
+    progress_steps,
     status: completed ? 'completed' : 'joined',
     completed,
   };
@@ -121,7 +150,15 @@ export function challengeProgressRatio(challenge: Challenge, p: ChallengePartici
     const need = challenge.required_run_count ?? 1;
     return Math.min(1, p.progress_run_count / need);
   }
-  if (challenge.challenge_type === 'total_distance' || challenge.challenge_type === 'single_distance' || challenge.challenge_type === 'pace') {
+  if (challenge.challenge_type === 'steps') {
+    const need = challenge.required_steps ?? 1;
+    return Math.min(1, (p.progress_steps ?? 0) / need);
+  }
+  if (
+    challenge.challenge_type === 'total_distance' ||
+    challenge.challenge_type === 'single_distance' ||
+    challenge.challenge_type === 'pace'
+  ) {
     const need = challenge.required_distance_meters ?? 1;
     return Math.min(1, p.progress_distance_meters / need);
   }

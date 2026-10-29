@@ -2,11 +2,12 @@
 
 Running-only fitness rewards & community app for **Ulaanbaatar, Mongolia**.
 
-- Built-in GPS run tracker (no Strava / Apple Health / Google Fit)
+- Built-in GPS run tracker for pace / single-run / streak challenges
+- Apple Health / Health Connect for steps + walking/running km challenges (progress starts at **0** on join)
 - Local challenges → partner rewards with single-use QR codes
 - Community feed, leaderboard, Instagram Story share cards
 
-Stack: **Expo · Expo Router · TypeScript · Supabase · NativeWind · Zustand · Reanimated · Maps · Location · ViewShot · QR**
+Stack: **Expo · Expo Router · TypeScript · Clerk · Supabase · NativeWind · Zustand · Reanimated · Maps · Location · HealthKit · ViewShot · QR**
 
 ## Quick start
 
@@ -50,16 +51,18 @@ EXPO_PUBLIC_APP_URL=https://nomadrun.mn
 |----------|------------|-----|
 | iOS | When In Use + Always location | Foreground + locked-screen GPS |
 | iOS | Background Modes → Location | Continue tracking when suspended |
+| iOS | HealthKit (steps + distance) | Health-backed challenges from join |
 | Android | Fine / Background location + FGS | Background run tracking |
+| Android | Health Connect (steps + distance) | Health-backed challenges from join |
 | Both | Photos (optional) | Run photo attachments |
 
 **Background GPS** works best on a **development build** (`npx expo prebuild` / EAS). Expo Go has limited background location support; the app falls back to foreground watching.
 
 ## Core user loop
 
-1. Sign up / demo onboarding  
-2. Join a challenge  
-3. Start run → GPS tracks distance, duration, pace, calories, route  
+1. Sign up / onboarding  
+2. Join a challenge (Health challenges start at 0)  
+3. GPS run **or** walk with Health sync for steps/km challenges  
 4. Review summary → save (local first)  
 5. Challenge engine verifies progress → unlocks reward QR  
 6. Share Story card / browse community  

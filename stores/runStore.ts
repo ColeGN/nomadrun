@@ -22,33 +22,72 @@ import type { GpsPoint, LocalRunDraft, RunType } from '@/types';
 export const LOCATION_TASK = 'NOMADRUN_BACKGROUND_LOCATION';
 
 let foregroundSub: Location.LocationSubscription | null = null;
+let pollTimer: ReturnType<typeof setInterval> | null = null;
+
+const locationAccuracy =
+  Location.Accuracy?.BestForNavigation ?? Location.Accuracy?.High ?? 4;
+
+function toGpsPoint(loc: Location.LocationObject): GpsPoint {
+  return {
+    latitude: loc.coords.latitude,
+    longitude: loc.coords.longitude,
+    altitude: loc.coords.altitude,
+    speed: loc.coords.speed,
+    accuracy: loc.coords.accuracy,
+    timestamp: loc.timestamp,
+  };
+}
 
 async function stopForegroundWatch() {
   if (foregroundSub) {
     foregroundSub.remove();
     foregroundSub = null;
   }
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+}
+
+async function startPollingWatch(onPoint: (point: GpsPoint) => void) {
+  if (typeof Location.getCurrentPositionAsync !== 'function') {
+    throw new Error('Location tracking is unavailable in this build. Rebuild with expo run:ios.');
+  }
+
+  const tick = async () => {
+    try {
+      const loc = await Location.getCurrentPositionAsync({ accuracy: locationAccuracy });
+      onPoint(toGpsPoint(loc));
+    } catch {
+      // ignore transient GPS errors while polling
+    }
+  };
+  await tick();
+  pollTimer = setInterval(() => {
+    void tick();
+  }, 1000);
 }
 
 async function startForegroundWatch(onPoint: (point: GpsPoint) => void) {
   await stopForegroundWatch();
-  foregroundSub = await Location.watchPositionAsync(
-    {
-      accuracy: Location.Accuracy.BestForNavigation,
-      timeInterval: 1000,
-      distanceInterval: 3,
-    },
-    (loc) => {
-      onPoint({
-        latitude: loc.coords.latitude,
-        longitude: loc.coords.longitude,
-        altitude: loc.coords.altitude,
-        speed: loc.coords.speed,
-        accuracy: loc.coords.accuracy,
-        timestamp: loc.timestamp,
-      });
-    },
-  );
+
+  if (typeof Location.watchPositionAsync === 'function') {
+    try {
+      foregroundSub = await Location.watchPositionAsync(
+        {
+          accuracy: locationAccuracy,
+          timeInterval: 1000,
+          distanceInterval: 3,
+        },
+        (loc) => onPoint(toGpsPoint(loc)),
+      );
+      return;
+    } catch {
+      // Fall through to polling if the native watch API fails.
+    }
+  }
+
+  await startPollingWatch(onPoint);
 }
 
 type RunPhase = 'idle' | 'running' | 'paused' | 'review';
@@ -154,18 +193,20 @@ export const useRunStore = create<RunState>((set, get) => ({
 
     // Best-effort background task for locked screen (dev builds).
     try {
-      await Location.startLocationUpdatesAsync(LOCATION_TASK, {
-        accuracy: Location.Accuracy.BestForNavigation,
-        timeInterval: 1000,
-        distanceInterval: 5,
-        showsBackgroundLocationIndicator: true,
-        foregroundService: {
-          notificationTitle: 'NomadRun',
-          notificationBody: 'Tracking your run',
-          notificationColor: '#7CFF4F',
-        },
-        pausesUpdatesAutomatically: false,
-      });
+      if (typeof Location.startLocationUpdatesAsync === 'function') {
+        await Location.startLocationUpdatesAsync(LOCATION_TASK, {
+          accuracy: locationAccuracy,
+          timeInterval: 1000,
+          distanceInterval: 5,
+          showsBackgroundLocationIndicator: true,
+          foregroundService: {
+            notificationTitle: 'NomadRun',
+            notificationBody: 'Tracking your run',
+            notificationColor: '#7CFF4F',
+          },
+          pausesUpdatesAutomatically: false,
+        });
+      }
     } catch {
       // Background updates unavailable — foreground watch continues.
     }

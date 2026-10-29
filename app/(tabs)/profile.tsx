@@ -1,5 +1,4 @@
-import { useClerk } from '@clerk/expo';
-import { UserButton } from '@clerk/expo/native-components';
+import { useClerk, useUser } from '@clerk/expo';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen } from '@/components/Screen';
@@ -12,6 +11,7 @@ import { useRunStore } from '@/stores/runStore';
 
 export default function ProfileScreen() {
   const { signOut } = useClerk();
+  const { user } = useUser();
   const profile = useAuthStore((s) => s.profile);
   const clearLocalSession = useAuthStore((s) => s.clearLocalSession);
   const history = useRunStore((s) => s.history);
@@ -21,17 +21,17 @@ export default function ProfileScreen() {
   );
 
   const localDistance = history.reduce((s, r) => s + r.distanceMeters, 0);
+  const displayName = profile?.full_name || user?.fullName || 'Runner';
+  const email = user?.primaryEmailAddress?.emailAddress;
 
   return (
     <Screen>
-      <View className="mt-2 flex-row items-center justify-between">
-        <View className="flex-1 pr-3">
-          <Text className="text-3xl font-black text-ink">{profile?.full_name ?? 'Runner'}</Text>
-          <Text className="mt-1 text-muted">
-            @{profile?.username ?? 'runner'} · {profile?.city ?? 'Ulaanbaatar'}
-          </Text>
-        </View>
-        <UserButton />
+      <View className="mt-2">
+        <Text className="text-3xl font-black text-ink">{displayName}</Text>
+        <Text className="mt-1 text-muted">
+          @{profile?.username ?? 'runner'} · {profile?.city ?? 'Ulaanbaatar'}
+        </Text>
+        {email ? <Text className="mt-1 text-sm text-muted">{email}</Text> : null}
       </View>
 
       <View className="mt-6 flex-row gap-3">
