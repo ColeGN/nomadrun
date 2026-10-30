@@ -1,5 +1,6 @@
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
+import { Avatar } from '@/components/Avatar';
 import { BadgePill } from '@/components/ui/BadgePill';
 import { formatDuration, formatPace, metersToKm, shortDate } from '@/lib/format';
 import type { FeedPost } from '@/types';
@@ -8,16 +9,33 @@ type Props = {
   post: FeedPost;
   onLike?: () => void;
   onShare?: () => void;
+  onComment?: () => void;
 };
 
-export function ActivityCard({ post, onLike, onShare }: Props) {
+export function ActivityCard({ post, onLike, onShare, onComment }: Props) {
+  const openPost = () => router.push(`/post/${post.id}`);
+  const openRunner = () => {
+    if (post.user_id) router.push(`/runner/${post.user_id}`);
+  };
+
   return (
     <View className="rounded-3xl border border-border bg-surface p-4">
-      <Pressable onPress={() => router.push(`/history/${post.id}`)}>
-        <Text className="text-sm font-semibold text-muted">
-          {post.profiles?.full_name ?? 'Runner'} · {shortDate(post.created_at)}
-        </Text>
-        <Text className="mt-1 text-lg font-extrabold text-ink">{post.title}</Text>
+      <Pressable onPress={openRunner} className="mb-3 flex-row items-center gap-3">
+        <Avatar
+          uri={post.profiles?.avatar_url}
+          name={post.profiles?.full_name ?? 'Runner'}
+          size={40}
+        />
+        <View className="flex-1">
+          <Text className="font-extrabold text-ink">{post.profiles?.full_name ?? 'Runner'}</Text>
+          <Text className="text-xs text-muted">
+            @{post.profiles?.username ?? 'runner'} · {shortDate(post.created_at)}
+          </Text>
+        </View>
+      </Pressable>
+
+      <Pressable onPress={openPost}>
+        <Text className="text-lg font-extrabold text-ink">{post.title}</Text>
         <View className="mt-3 flex-row gap-4">
           <Stat label="Dist" value={`${metersToKm(post.distance_meters)} km`} />
           <Stat label="Time" value={formatDuration(post.duration_seconds)} />
@@ -32,11 +50,15 @@ export function ActivityCard({ post, onLike, onShare }: Props) {
           ))}
         </View>
       </Pressable>
-      <View className="mt-4 flex-row gap-4">
+
+      <View className="mt-4 flex-row gap-5">
         <Pressable onPress={onLike}>
           <Text className="font-bold text-primary">
             {post.liked_by_me ? '♥' : '♡'} {post.likes_count}
           </Text>
+        </Pressable>
+        <Pressable onPress={onComment ?? openPost}>
+          <Text className="font-bold text-ink">Comment {post.comments_count}</Text>
         </Pressable>
         <Pressable onPress={onShare}>
           <Text className="font-bold text-secondary">Share</Text>

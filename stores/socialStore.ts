@@ -1,0 +1,342 @@
+import { create } from 'zustand';
+import { DEMO_COMMENTS, DEMO_FEED, DEMO_RUNNERS } from '@/lib/seed';
+import { getSocialState, setSocialState } from '@/lib/storage';
+import type {
+  FeedPost,
+  FriendRequest,
+  FriendshipStatus,
+  LeaderboardEntry,
+  LeaderboardMetric,
+  PostComment,
+  PublicRunner,
+} from '@/types';
+
+type PersistedSocial = {
+  followingIds: string[];
+  friendRequests: FriendRequest[];
+  likedPostIds: string[];
+  comments: PostComment[];
+  feedOverrides: Record<string, Partial<Pick<FeedPost, 'likes_count' | 'liked_by_me' | 'comments_count'>>>;
+};
+
+type SocialState = {
+  hydrated: boolean;
+  followingIds: string[];
+  friendRequests: FriendRequest[];
+  likedPostIds: string[];
+  comments: PostComment[];
+  feedOverrides: PersistedSocial['feedOverrides'];
+  hydrate: () => Promise<void>;
+  bindMe: (meId: string) => Promise<void>;
+  getFeed: (filter?: 'all' | 'following') => FeedPost[];
+  toggleLike: (postId: string) => Promise<void>;
+  getComments: (postId: string) => PostComment[];
+  addComment: (
+    postId: string,
+    body: string,
+    author: { id: string; username: string; full_name: string; avatar_url: string | null },
+  ) => Promise<void>;
+  getRunner: (userId: string) => PublicRunner | undefined;
+  getPeople: () => PublicRunner[];
+  isFollowing: (userId: string) => boolean;
+  toggleFollow: (userId: string) => Promise<void>;
+  friendshipStatus: (userId: string, meId: string) => FriendshipStatus;
+  sendFriendRequest: (toUserId: string, meId: string) => Promise<void>;
+  respondFriendRequest: (requestId: string, accept: boolean) => Promise<void>;
+  cancelFriendRequest: (toUserId: string, meId: string) => Promise<void>;
+  unfriend: (userId: string, meId: string) => Promise<void>;
+  getIncomingRequests: (meId: string) => FriendRequest[];
+  getFriends: (meId: string) => PublicRunner[];
+  getLeaderboard: (
+    metric: LeaderboardMetric,
+    me?: { id: string; username: string; full_name: string; avatar_url: string | null; city?: string; weekly_km?: number; monthly_km?: number; streak?: number; challenges?: number },
+  ) => LeaderboardEntry[];
+};
+
+function uid(prefix: string) {
+  return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+async function persist(get: () => SocialState) {
+  const s = get();
+  const payload: PersistedSocial = {
+    followingIds: s.followingIds,
+    friendRequests: s.friendRequests,
+    likedPostIds: s.likedPostIds,
+    comments: s.comments,
+    feedOverrides: s.feedOverrides,
+  };
+  await setSocialState(payload);
+}
+
+function buildFeed(
+  likedPostIds: string[],
+  comments: PostComment[],
+  overrides: PersistedSocial['feedOverrides'],
+): FeedPost[] {
+  return DEMO_FEED.map((post) => {
+    const count = comments.filter((c) => c.post_id === post.id).length;
+    const liked = likedPostIds.includes(post.id);
+    const baseLiked = post.liked_by_me;
+    let likes = post.likes_count;
+    if (liked && !baseLiked) likes += 1;
+    if (!liked && baseLiked) likes = Math.max(0, likes - 1);
+    const over = overrides[post.id];
+    return {
+      ...post,
+      liked_by_me: liked,
+      likes_count: over?.likes_count ?? likes,
+      comments_count: over?.comments_count ?? count,
+    };
+  });
+}
+
+export const useSocialStore = create<SocialState>((set, get) => ({
+  hydrated: false,
+  followingIds: ['u2'],
+  friendRequests: [
+    {
+      id: 'fr-seed-1',
+      from_user_id: 'u4',
+      to_user_id: '__me__',
+      created_at: new Date(Date.now() - 3600000).toISOString(),
+      status: 'pending',
+    },
+  ],
+  likedPostIds: DEMO_FEED.filter((p) => p.liked_by_me).map((p) => p.id),
+  comments: DEMO_COMMENTS,
+  feedOverrides: {},
+
+  hydrate: async () => {
+    const stored = await getSocialState<PersistedSocial>();
+    if (stored) {
+      set({
+        followingIds: stored.followingIds ?? ['u2'],
+        friendRequests: stored.friendRequests ?? [],
+        likedPostIds: stored.likedPostIds ?? [],
+        comments: stored.comments?.length ? stored.comments : DEMO_COMMENTS,
+        feedOverrides: stored.feedOverrides ?? {},
+        hydrated: true,
+      });
+      return;
+    }
+    set({ hydrated: true });
+    await persist(get);
+  },
+
+  bindMe: async (meId) => {
+    const friendRequests = get().friendRequests.map((r) =>
+      r.to_user_id === '__me__' ? { ...r, to_user_id: meId } : r,
+    );
+    set({ friendRequests });
+    await persist(get);
+  },
+
+  getFeed: (filter = 'all') => {
+    const { followingIds, likedPostIds, comments, feedOverrides } = get();
+    const feed = buildFeed(likedPostIds, comments, feedOverrides);
+    if (filter === 'following') {
+      return feed.filter((p) => followingIds.includes(p.user_id));
+    }
+    return feed;
+  },
+
+  toggleLike: async (postId) => {
+    const { likedPostIds } = get();
+    const next = likedPostIds.includes(postId)
+      ? likedPostIds.filter((id) => id !== postId)
+      : [...likedPostIds, postId];
+    set({ likedPostIds: next });
+    await persist(get);
+  },
+
+  getComments: (postId) =>
+    get()
+      .comments.filter((c) => c.post_id === postId)
+      .sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at)),
+
+  addComment: async (postId, body, author) => {
+    const trimmed = body.trim();
+    if (!trimmed) return;
+    const comment: PostComment = {
+      id: uid('cmt'),
+      post_id: postId,
+      user_id: author.id,
+      body: trimmed,
+      created_at: new Date().toISOString(),
+      author: {
+        username: author.username,
+        full_name: author.full_name,
+        avatar_url: author.avatar_url,
+      },
+    };
+    const comments = [...get().comments, comment];
+    const feedOverrides = {
+      ...get().feedOverrides,
+      [postId]: {
+        ...get().feedOverrides[postId],
+        comments_count: comments.filter((c) => c.post_id === postId).length,
+      },
+    };
+    set({ comments, feedOverrides });
+    await persist(get);
+  },
+
+  getRunner: (userId) => DEMO_RUNNERS.find((r) => r.id === userId),
+
+  getPeople: () => DEMO_RUNNERS,
+
+  isFollowing: (userId) => get().followingIds.includes(userId),
+
+  toggleFollow: async (userId) => {
+    const { followingIds } = get();
+    const next = followingIds.includes(userId)
+      ? followingIds.filter((id) => id !== userId)
+      : [...followingIds, userId];
+    set({ followingIds: next });
+    await persist(get);
+  },
+
+  friendshipStatus: (userId, meId) => {
+    const reqs = get().friendRequests.filter((r) => r.status === 'pending' || r.status === 'accepted');
+    const accepted = reqs.find(
+      (r) =>
+        r.status === 'accepted' &&
+        ((r.from_user_id === meId && r.to_user_id === userId) ||
+          (r.from_user_id === userId && r.to_user_id === meId)),
+    );
+    if (accepted) return 'friends';
+    const sent = reqs.find(
+      (r) => r.status === 'pending' && r.from_user_id === meId && r.to_user_id === userId,
+    );
+    if (sent) return 'pending_sent';
+    const received = reqs.find(
+      (r) =>
+        r.status === 'pending' &&
+        r.from_user_id === userId &&
+        (r.to_user_id === meId || r.to_user_id === '__me__'),
+    );
+    if (received) return 'pending_received';
+    return 'none';
+  },
+
+  sendFriendRequest: async (toUserId, meId) => {
+    const status = get().friendshipStatus(toUserId, meId);
+    if (status !== 'none') return;
+    const req: FriendRequest = {
+      id: uid('fr'),
+      from_user_id: meId,
+      to_user_id: toUserId,
+      created_at: new Date().toISOString(),
+      status: 'pending',
+    };
+    set({ friendRequests: [...get().friendRequests, req] });
+    await persist(get);
+  },
+
+  respondFriendRequest: async (requestId, accept) => {
+    const friendRequests = get().friendRequests.map((r) =>
+      r.id === requestId
+        ? { ...r, status: accept ? ('accepted' as const) : ('declined' as const) }
+        : r,
+    );
+    const req = get().friendRequests.find((r) => r.id === requestId);
+    let followingIds = get().followingIds;
+    if (accept && req) {
+      const other = req.from_user_id;
+      if (!followingIds.includes(other)) followingIds = [...followingIds, other];
+    }
+    set({ friendRequests, followingIds });
+    await persist(get);
+  },
+
+  cancelFriendRequest: async (toUserId, meId) => {
+    const friendRequests = get().friendRequests.map((r) =>
+      r.status === 'pending' && r.from_user_id === meId && r.to_user_id === toUserId
+        ? { ...r, status: 'declined' as const }
+        : r,
+    );
+    set({ friendRequests });
+    await persist(get);
+  },
+
+  unfriend: async (userId, meId) => {
+    const friendRequests = get().friendRequests.map((r) => {
+      const pair =
+        (r.from_user_id === meId && r.to_user_id === userId) ||
+        (r.from_user_id === userId && (r.to_user_id === meId || r.to_user_id === '__me__'));
+      if (pair && r.status === 'accepted') return { ...r, status: 'declined' as const };
+      return r;
+    });
+    set({ friendRequests });
+    await persist(get);
+  },
+
+  getIncomingRequests: (meId) =>
+    get().friendRequests.filter(
+      (r) =>
+        r.status === 'pending' &&
+        (r.to_user_id === meId || r.to_user_id === '__me__'),
+    ),
+
+  getFriends: (meId) => {
+    const accepted = get().friendRequests.filter((r) => r.status === 'accepted');
+    const ids = new Set<string>();
+    for (const r of accepted) {
+      const a = r.from_user_id === '__me__' ? meId : r.from_user_id;
+      const b = r.to_user_id === '__me__' ? meId : r.to_user_id;
+      if (a === meId) ids.add(b);
+      if (b === meId) ids.add(a);
+    }
+    ids.delete(meId);
+    return DEMO_RUNNERS.filter((r) => ids.has(r.id));
+  },
+
+  getLeaderboard: (metric, me) => {
+    const rows: {
+      user_id: string;
+      username: string;
+      full_name: string;
+      avatar_url: string | null;
+      city?: string;
+      value: number;
+    }[] = DEMO_RUNNERS.map((r) => ({
+      user_id: r.id,
+      username: r.username,
+      full_name: r.full_name,
+      avatar_url: r.avatar_url,
+      city: r.city,
+      value:
+        metric === 'weekly_km'
+          ? r.weekly_km
+          : metric === 'monthly_km'
+            ? r.monthly_km
+            : metric === 'streak'
+              ? r.current_streak
+              : r.challenges_completed,
+    }));
+
+    if (me) {
+      const myValue =
+        metric === 'weekly_km'
+          ? me.weekly_km ?? 0
+          : metric === 'monthly_km'
+            ? me.monthly_km ?? 0
+            : metric === 'streak'
+              ? me.streak ?? 0
+              : me.challenges ?? 0;
+      rows.push({
+        user_id: me.id,
+        username: me.username,
+        full_name: me.full_name,
+        avatar_url: me.avatar_url,
+        city: me.city,
+        value: myValue,
+      });
+    }
+
+    return rows
+      .sort((a, b) => b.value - a.value)
+      .map((row, i) => ({ ...row, rank: i + 1 }));
+  },
+}));

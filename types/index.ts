@@ -139,8 +139,11 @@ export type RunRecord = {
 export type FeedPost = RunRecord & {
   likes_count: number;
   liked_by_me: boolean;
+  comments_count: number;
   challenge_badges: string[];
 };
+
+export type LeaderboardMetric = 'weekly_km' | 'monthly_km' | 'streak' | 'challenges';
 
 export type LeaderboardEntry = {
   user_id: string;
@@ -149,4 +152,40 @@ export type LeaderboardEntry = {
   avatar_url: string | null;
   value: number;
   rank: number;
+  city?: string;
+};
+
+export type PublicRunner = {
+  id: string;
+  username: string;
+  full_name: string;
+  city: string;
+  avatar_url: string | null;
+  bio: string;
+  interests: string[];
+  experience_level: ExperienceLevel;
+  weekly_km: number;
+  monthly_km: number;
+  current_streak: number;
+  challenges_completed: number;
+  total_runs: number;
+};
+
+export type FriendshipStatus = 'none' | 'pending_sent' | 'pending_received' | 'friends';
+
+export type FriendRequest = {
+  id: string;
+  from_user_id: string;
+  to_user_id: string;
+  created_at: string;
+  status: 'pending' | 'accepted' | 'declined';
+};
+
+export type PostComment = {
+  id: string;
+  post_id: string;
+  user_id: string;
+  body: string;
+  created_at: string;
+  author: Pick<Profile, 'username' | 'full_name' | 'avatar_url'>;
 };

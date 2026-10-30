@@ -12,6 +12,7 @@ import { colors } from '@/constants/theme';
 import { useAuthStore } from '@/stores/authStore';
 import { useChallengeStore } from '@/stores/challengeStore';
 import { useRunStore } from '@/stores/runStore';
+import { useSocialStore } from '@/stores/socialStore';
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
 
@@ -39,6 +40,8 @@ function RootNavigator() {
   const setClerkSession = useAuthStore((s) => s.setClerkSession);
   const hydrateRuns = useRunStore((s) => s.hydrate);
   const hydrateChallenges = useChallengeStore((s) => s.hydrate);
+  const hydrateSocial = useSocialStore((s) => s.hydrate);
+  const bindMe = useSocialStore((s) => s.bindMe);
   const segments = useSegments();
   const router = useRouter();
 
@@ -46,8 +49,9 @@ function RootNavigator() {
     void (async () => {
       await hydrateAuth();
       await hydrateRuns();
+      await hydrateSocial();
     })();
-  }, [hydrateAuth, hydrateRuns]);
+  }, [hydrateAuth, hydrateRuns, hydrateSocial]);
 
   useEffect(() => {
     if (!isLoaded) return;
@@ -65,8 +69,11 @@ function RootNavigator() {
   }, [isLoaded, isSignedIn, userId, user, setClerkSession]);
 
   useEffect(() => {
-    if (sessionUserId) void hydrateChallenges(sessionUserId);
-  }, [sessionUserId, hydrateChallenges]);
+    if (sessionUserId) {
+      void hydrateChallenges(sessionUserId);
+      void bindMe(sessionUserId);
+    }
+  }, [sessionUserId, hydrateChallenges, bindMe]);
 
   useEffect(() => {
     if (!isLoaded || !hydrated) return;
@@ -117,6 +124,8 @@ function RootNavigator() {
         <Stack.Screen name="reward/[id]" options={{ title: 'Reward' }} />
         <Stack.Screen name="share/[runId]" options={{ title: 'Share story', presentation: 'modal' }} />
         <Stack.Screen name="profile/edit" options={{ title: 'Edit profile', presentation: 'modal' }} />
+        <Stack.Screen name="post/[id]" options={{ title: 'Run post' }} />
+        <Stack.Screen name="runner/[id]" options={{ title: 'Runner' }} />
       </Stack>
     </GestureHandlerRootView>
   );

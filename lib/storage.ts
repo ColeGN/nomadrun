@@ -4,6 +4,7 @@ import type { LocalRunDraft } from '@/types';
 const ACTIVE_RUN_KEY = 'nomadrun:active-run';
 const LOCAL_RUNS_KEY = 'nomadrun:local-runs';
 const DEMO_SESSION_KEY = 'nomadrun:demo-session';
+const SOCIAL_KEY = 'nomadrun:social';
 
 export async function saveActiveRunSnapshot(data: unknown) {
   await AsyncStorage.setItem(ACTIVE_RUN_KEY, JSON.stringify(data));
@@ -57,4 +58,18 @@ export async function getDemoSession<T>(): Promise<T | null> {
   } catch {
     return null;
   }
+}
+
+export async function getSocialState<T>(): Promise<T | null> {
+  const raw = await AsyncStorage.getItem(SOCIAL_KEY);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return null;
+  }
+}
+
+export async function setSocialState(payload: object) {
+  await AsyncStorage.setItem(SOCIAL_KEY, JSON.stringify(payload));
 }
