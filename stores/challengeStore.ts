@@ -8,7 +8,14 @@ import {
 import { getActivitySince, isHealthBackedChallenge } from '@/lib/health';
 import { DEMO_REWARDS, SEED_CHALLENGES } from '@/lib/seed';
 import { getLocalRuns } from '@/lib/storage';
+import { useAuthStore } from '@/stores/authStore';
 import type { Challenge, ChallengeParticipant, LocalRunDraft, Reward } from '@/types';
+
+async function grantXpForCompleted(completed: Challenge[]) {
+  const total = completed.reduce((sum, c) => sum + (c.xp_reward || 100), 0);
+  if (total > 0) await useAuthStore.getState().addXp(total);
+  return total;
+}
 
 type ChallengeState = {
   challenges: Challenge[];
@@ -30,7 +37,9 @@ function makeReward(challenge: Challenge, userId: string): Reward {
     qr_payload: `nomadrun:reward:${userId}:${challenge.id}:${code}`,
     discount_percent: challenge.discount_percent,
     partner_name: challenge.partner_name,
+    partner_image_url: challenge.partner_image_url,
     reward_title: challenge.reward_title,
+    reward_description: challenge.reward_description,
     expires_at: new Date(Date.now() + 14 * 86400000).toISOString(),
     is_redeemed: false,
     redeemed_at: null,
@@ -43,9 +52,11 @@ export const useChallengeStore = create<ChallengeState>((set, get) => ({
   rewards: DEMO_REWARDS,
 
   hydrate: async (userId) => {
-    set((s) => ({
-      rewards: s.rewards.map((r) => ({ ...r, user_id: userId })),
-    }));
+    const { rewards } = get();
+    if (rewards.every((r) => r.user_id === userId)) return;
+    set({
+      rewards: rewards.map((r) => ({ ...r, user_id: userId })),
+    });
   },
 
   join: (challengeId, userId) => {
@@ -96,6 +107,7 @@ export const useChallengeStore = create<ChallengeState>((set, get) => ({
       rewards: [...newRewards, ...s.rewards],
     }));
 
+    await grantXpForCompleted(completed);
     return { completed, newRewards };
   },
 
@@ -137,6 +149,7 @@ export const useChallengeStore = create<ChallengeState>((set, get) => ({
       rewards: [...newRewards, ...s.rewards],
     }));
 
+    await grantXpForCompleted(completed);
     return { completed, newRewards };
   },
 }));

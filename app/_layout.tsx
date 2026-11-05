@@ -53,20 +53,26 @@ function RootNavigator() {
     })();
   }, [hydrateAuth, hydrateRuns, hydrateSocial]);
 
+  const clerkName =
+    user?.fullName ?? [user?.firstName, user?.lastName].filter(Boolean).join(' ') ?? null;
+  const clerkUsername =
+    user?.username ?? user?.primaryEmailAddress?.emailAddress?.split('@')[0] ?? null;
+  const clerkImage = user?.imageUrl ?? null;
+
   useEffect(() => {
     if (!isLoaded) return;
     void (async () => {
       if (isSignedIn && userId) {
         await setClerkSession(userId, {
-          full_name: user?.fullName ?? [user?.firstName, user?.lastName].filter(Boolean).join(' '),
-          username: user?.username ?? user?.primaryEmailAddress?.emailAddress?.split('@')[0],
-          image_url: user?.imageUrl,
+          full_name: clerkName,
+          username: clerkUsername,
+          image_url: clerkImage,
         });
       } else {
         await setClerkSession(null);
       }
     })();
-  }, [isLoaded, isSignedIn, userId, user, setClerkSession]);
+  }, [isLoaded, isSignedIn, userId, clerkName, clerkUsername, clerkImage, setClerkSession]);
 
   useEffect(() => {
     if (sessionUserId) {
@@ -116,6 +122,7 @@ function RootNavigator() {
         <Stack.Screen name="(auth)" options={{ headerShown: false }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="run/prepare" options={{ title: 'Start run' }} />
+        <Stack.Screen name="routes/index" options={{ title: 'Find a route' }} />
         <Stack.Screen name="run/active" options={{ title: 'Live run', presentation: 'fullScreenModal', headerShown: false }} />
         <Stack.Screen name="run/summary" options={{ title: 'Run summary' }} />
         <Stack.Screen name="history/index" options={{ title: 'Run history' }} />
@@ -124,6 +131,7 @@ function RootNavigator() {
         <Stack.Screen name="reward/[id]" options={{ title: 'Reward' }} />
         <Stack.Screen name="share/[runId]" options={{ title: 'Share story', presentation: 'modal' }} />
         <Stack.Screen name="profile/edit" options={{ title: 'Edit profile', presentation: 'modal' }} />
+        <Stack.Screen name="profile/settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="post/[id]" options={{ title: 'Run post' }} />
         <Stack.Screen name="runner/[id]" options={{ title: 'Runner' }} />
       </Stack>

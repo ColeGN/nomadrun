@@ -17,7 +17,8 @@ import {
   saveActiveRunSnapshot,
   upsertLocalRun,
 } from '@/lib/storage';
-import type { GpsPoint, LocalRunDraft, RunType } from '@/types';
+import type { SuggestedRoute } from '@/lib/routes';
+import type { GpsPoint, LocalRunDraft, PostVisibility, RunType } from '@/types';
 
 export const LOCATION_TASK = 'NOMADRUN_BACKGROUND_LOCATION';
 
@@ -95,6 +96,7 @@ type RunPhase = 'idle' | 'running' | 'paused' | 'review';
 type RunState = {
   phase: RunPhase;
   runType: RunType;
+  plannedRoute: SuggestedRoute | null;
   points: GpsPoint[];
   startedAt: number | null;
   pausedAt: number | null;
@@ -104,13 +106,20 @@ type RunState = {
   draft: LocalRunDraft | null;
   history: LocalRunDraft[];
   setRunType: (t: RunType) => void;
+  setPlannedRoute: (route: SuggestedRoute | null) => void;
   hydrate: () => Promise<void>;
   start: () => Promise<void>;
   pause: () => void;
   resume: () => void;
   stopToReview: () => Promise<void>;
   discard: () => Promise<void>;
-  saveDraft: (extra: { caption?: string; photoUri?: string; isPublic?: boolean; title?: string }) => Promise<LocalRunDraft>;
+  saveDraft: (extra: {
+    caption?: string;
+    photoUri?: string;
+    isPublic?: boolean;
+    visibility?: PostVisibility;
+    title?: string;
+  }) => Promise<LocalRunDraft>;
   pushPoint: (point: GpsPoint) => void;
   liveStats: () => {
     distanceMeters: number;
@@ -128,6 +137,7 @@ function nowMs() {
 export const useRunStore = create<RunState>((set, get) => ({
   phase: 'idle',
   runType: 'easy',
+  plannedRoute: null,
   points: [],
   startedAt: null,
   pausedAt: null,
@@ -138,6 +148,7 @@ export const useRunStore = create<RunState>((set, get) => ({
   history: [],
 
   setRunType: (t) => set({ runType: t }),
+  setPlannedRoute: (route) => set({ plannedRoute: route }),
 
   hydrate: async () => {
     const history = await getLocalRuns();
@@ -236,7 +247,7 @@ export const useRunStore = create<RunState>((set, get) => ({
       // ignore
     }
 
-    const { points, startedAt, accumulatedPauseMs, pausedAt, runType } = get();
+    const { points, startedAt, accumulatedPauseMs, pausedAt, runType, plannedRoute } = get();
     const end = nowMs();
     const pauseExtra = pausedAt ? end - pausedAt : 0;
     const durationSeconds = Math.max(
@@ -260,7 +271,7 @@ export const useRunStore = create<RunState>((set, get) => ({
     const draft: LocalRunDraft = {
       id: Crypto.randomUUID(),
       userId: null,
-      title: `${runType[0].toUpperCase()}${runType.slice(1)} run`,
+      title: plannedRoute?.title ?? `${runType[0].toUpperCase()}${runType.slice(1)} run`,
       runType,
       distanceMeters,
       durationSeconds,
@@ -274,6 +285,7 @@ export const useRunStore = create<RunState>((set, get) => ({
       gpsPoints: cleaned,
       splits,
       isPublic: true,
+      visibility: 'public',
       synced: false,
       createdAt: new Date().toISOString(),
     };
@@ -309,10 +321,13 @@ export const useRunStore = create<RunState>((set, get) => ({
       throw new Error('Duplicate run detected. Not saved.');
     }
     const cleaned = filterGpsNoise(draft.gpsPoints);
+    const visibility = extra.visibility ?? draft.visibility ?? 'public';
     const finalDraft: LocalRunDraft = {
       ...draft,
       ...extra,
       title: extra.title ?? draft.title,
+      visibility,
+      isPublic: extra.isPublic ?? visibility === 'public',
       gpsPoints: cleaned,
       distanceMeters: distanceFromPoints(cleaned) || draft.distanceMeters,
       routePolyline: encodePolyline(cleaned),

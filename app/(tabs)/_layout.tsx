@@ -28,15 +28,6 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
-        name="challenges"
-        options={{
-          title: 'Challenges',
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="flag-outline" size={size} color={(color as string) || colors.muted} />
-          ),
-        }}
-      />
-      <Tabs.Screen
         name="community"
         options={{
           title: 'Community',
@@ -61,6 +52,12 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person-outline" size={size} color={(color as string) || colors.muted} />
           ),
+        }}
+      />
+      <Tabs.Screen
+        name="challenges"
+        options={{
+          href: null,
         }}
       />
     </Tabs>

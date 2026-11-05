@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { ActivityCard } from '@/components/ActivityCard';
 import { Avatar } from '@/components/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FollowButton, RunnerRow } from '@/components/RunnerRow';
@@ -15,8 +14,7 @@ import { useRunStore } from '@/stores/runStore';
 import { useSocialStore } from '@/stores/socialStore';
 import type { LeaderboardMetric } from '@/types';
 
-type Tab = 'feed' | 'board' | 'people';
-type FeedFilter = 'all' | 'following';
+type Tab = 'people' | 'board';
 
 const BOARD_METRICS: { key: LeaderboardMetric; label: string; unit: string }[] = [
   { key: 'weekly_km', label: 'Week km', unit: 'km' },
@@ -26,22 +24,17 @@ const BOARD_METRICS: { key: LeaderboardMetric; label: string; unit: string }[] =
 ];
 
 export default function CommunityScreen() {
-  const [tab, setTab] = useState<Tab>('feed');
-  const [feedFilter, setFeedFilter] = useState<FeedFilter>('all');
+  const [tab, setTab] = useState<Tab>('people');
   const [metric, setMetric] = useState<LeaderboardMetric>('weekly_km');
   const [, bump] = useState(0);
 
   const profile = useAuthStore((s) => s.profile);
   const sessionUserId = useAuthStore((s) => s.sessionUserId);
   const history = useRunStore((s) => s.history);
-  const completedChallenges = useChallengeStore(
-    (s) => s.participants.filter((p) => p.status === 'completed').length,
-  );
+  const participants = useChallengeStore((s) => s.participants);
 
   const hydrate = useSocialStore((s) => s.hydrate);
   const bindMe = useSocialStore((s) => s.bindMe);
-  const getFeed = useSocialStore((s) => s.getFeed);
-  const toggleLike = useSocialStore((s) => s.toggleLike);
   const getPeople = useSocialStore((s) => s.getPeople);
   const isFollowing = useSocialStore((s) => s.isFollowing);
   const toggleFollow = useSocialStore((s) => s.toggleFollow);
@@ -52,10 +45,11 @@ export default function CommunityScreen() {
   const getRunner = useSocialStore((s) => s.getRunner);
   const followingIds = useSocialStore((s) => s.followingIds);
   const friendRequests = useSocialStore((s) => s.friendRequests);
-  const likedPostIds = useSocialStore((s) => s.likedPostIds);
-  const comments = useSocialStore((s) => s.comments);
 
   const meId = sessionUserId ?? profile?.id ?? '';
+  const refresh = () => bump((n) => n + 1);
+  void followingIds;
+  void friendRequests;
 
   useEffect(() => {
     void hydrate();
@@ -65,48 +59,45 @@ export default function CommunityScreen() {
     if (meId) void bindMe(meId);
   }, [meId, bindMe]);
 
-  const refresh = () => bump((n) => n + 1);
-
-  const feed = useMemo(
-    () => getFeed(feedFilter),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [feedFilter, followingIds, likedPostIds, comments, getFeed],
-  );
-
   const people = getPeople();
   const incoming = meId ? getIncomingRequests(meId) : [];
   const friends = meId ? getFriends(meId) : [];
+  const completedChallenges = useMemo(
+    () => participants.filter((p) => p.status === 'completed').length,
+    [participants],
+  );
 
   const localKm = history.reduce((s, r) => s + r.distanceMeters, 0) / 1000;
-  const board = getLeaderboard(metric, meId
-    ? {
-        id: meId,
-        username: profile?.username ?? 'you',
-        full_name: profile?.full_name ?? 'You',
-        avatar_url: profile?.avatar_url ?? null,
-        city: profile?.city,
-        weekly_km: Math.max(localKm, (profile?.total_distance_meters ?? 0) / 1000 * 0.35),
-        monthly_km: Math.max(localKm * 3, (profile?.total_distance_meters ?? 0) / 1000),
-        streak: profile?.current_streak ?? 0,
-        challenges: completedChallenges,
-      }
-    : undefined);
-
+  const board = getLeaderboard(
+    metric,
+    meId
+      ? {
+          id: meId,
+          username: profile?.username ?? 'you',
+          full_name: profile?.full_name ?? 'You',
+          avatar_url: profile?.avatar_url ?? null,
+          city: profile?.city,
+          weekly_km: Math.max(localKm, ((profile?.total_distance_meters ?? 0) / 1000) * 0.35),
+          monthly_km: Math.max(localKm * 3, (profile?.total_distance_meters ?? 0) / 1000),
+          streak: profile?.current_streak ?? 0,
+          challenges: completedChallenges,
+        }
+      : undefined,
+  );
   const metricMeta = BOARD_METRICS.find((m) => m.key === metric)!;
 
   return (
     <Screen>
       <Text className="text-3xl font-black text-ink">Community</Text>
       <Text className="mt-2 text-muted">
-        Follow runners, climb the board, and cheer on every finish.
+        People and rankings. Run posts live on Home with your challenge feed.
       </Text>
 
       <View className="mt-5 flex-row gap-2">
         {(
           [
-            ['feed', 'Feed'],
-            ['board', 'Board'],
             ['people', 'People'],
+            ['board', 'Board'],
           ] as const
         ).map(([key, label]) => (
           <Pressable
@@ -127,58 +118,82 @@ export default function CommunityScreen() {
         ))}
       </View>
 
-      {tab === 'feed' ? (
-        <View className="mt-6">
-          <View className="mb-4 flex-row gap-2">
-            {(
-              [
-                ['all', 'Everyone'],
-                ['following', 'Following'],
-              ] as const
-            ).map(([key, label]) => (
-              <Pressable
-                key={key}
-                onPress={() => setFeedFilter(key)}
-                className="rounded-full border px-3 py-1.5"
-                style={{
-                  borderColor: feedFilter === key ? colors.secondary : colors.border,
-                  backgroundColor: feedFilter === key ? `${colors.secondary}22` : 'transparent',
-                }}
-              >
-                <Text
-                  style={{
-                    color: feedFilter === key ? colors.secondary : colors.muted,
-                    fontWeight: '700',
-                    fontSize: 12,
-                  }}
-                >
-                  {label}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          {feed.length === 0 ? (
-            <EmptyState
-              title="No runs from people you follow"
-              subtitle="Find runners in People and tap Follow."
-            />
-          ) : (
-            <View className="gap-3">
-              {feed.map((post) => (
-                <ActivityCard
-                  key={post.id}
-                  post={post}
-                  onLike={async () => {
-                    await toggleLike(post.id);
-                    refresh();
-                  }}
-                  onShare={() => router.push(`/share/${post.id}`)}
-                  onComment={() => router.push(`/post/${post.id}`)}
-                />
-              ))}
+      {tab === 'people' ? (
+        <View className="mt-6 gap-6">
+          {incoming.length > 0 ? (
+            <View>
+              <Text className="mb-3 text-lg font-extrabold text-ink">Friend requests</Text>
+              <View className="gap-2">
+                {incoming.map((req) => {
+                  const runner = getRunner(req.from_user_id);
+                  if (!runner) return null;
+                  return (
+                    <View key={req.id} className="gap-2">
+                      <RunnerRow runner={runner} subtitle="Wants to be friends" />
+                      <View className="flex-row gap-2">
+                        <View className="flex-1">
+                          <PrimaryButton
+                            label="Accept"
+                            onPress={async () => {
+                              await respondFriendRequest(req.id, true);
+                              refresh();
+                            }}
+                          />
+                        </View>
+                        <View className="flex-1">
+                          <PrimaryButton
+                            label="Decline"
+                            variant="ghost"
+                            onPress={async () => {
+                              await respondFriendRequest(req.id, false);
+                              refresh();
+                            }}
+                          />
+                        </View>
+                      </View>
+                    </View>
+                  );
+                })}
+              </View>
             </View>
-          )}
+          ) : null}
+
+          {friends.length > 0 ? (
+            <View>
+              <Text className="mb-3 text-lg font-extrabold text-ink">Friends</Text>
+              <View className="gap-2">
+                {friends.map((runner) => (
+                  <RunnerRow key={runner.id} runner={runner} subtitle="Friends" />
+                ))}
+              </View>
+            </View>
+          ) : null}
+
+          <View>
+            <Text className="mb-3 text-lg font-extrabold text-ink">Discover runners</Text>
+            {people.length === 0 ? (
+              <EmptyState title="No runners yet" />
+            ) : (
+              <View className="gap-2">
+                {people.map((runner) => (
+                  <RunnerRow
+                    key={runner.id}
+                    runner={runner}
+                    subtitle={`${experienceLabel(runner.experience_level)} · ${runner.weekly_km.toFixed(0)} km this week`}
+                    trailing={
+                      <FollowButton
+                        following={isFollowing(runner.id)}
+                        onPress={async () => {
+                          await toggleFollow(runner.id);
+                          refresh();
+                        }}
+                      />
+                    }
+                  />
+                ))}
+              </View>
+            )}
+          </View>
         </View>
       ) : null}
 
@@ -239,81 +254,6 @@ export default function CommunityScreen() {
                 </Pressable>
               );
             })}
-          </View>
-        </View>
-      ) : null}
-
-      {tab === 'people' ? (
-        <View className="mt-6 gap-6">
-          {incoming.length > 0 ? (
-            <View>
-              <Text className="mb-3 text-lg font-extrabold text-ink">Friend requests</Text>
-              <View className="gap-2">
-                {incoming.map((req) => {
-                  const runner = getRunner(req.from_user_id);
-                  if (!runner) return null;
-                  return (
-                    <View key={req.id} className="gap-2">
-                      <RunnerRow runner={runner} subtitle="Wants to be friends" />
-                      <View className="flex-row gap-2">
-                        <View className="flex-1">
-                          <PrimaryButton
-                            label="Accept"
-                            onPress={async () => {
-                              await respondFriendRequest(req.id, true);
-                              refresh();
-                            }}
-                          />
-                        </View>
-                        <View className="flex-1">
-                          <PrimaryButton
-                            label="Decline"
-                            variant="ghost"
-                            onPress={async () => {
-                              await respondFriendRequest(req.id, false);
-                              refresh();
-                            }}
-                          />
-                        </View>
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-            </View>
-          ) : null}
-
-          {friends.length > 0 ? (
-            <View>
-              <Text className="mb-3 text-lg font-extrabold text-ink">Friends</Text>
-              <View className="gap-2">
-                {friends.map((runner) => (
-                  <RunnerRow key={runner.id} runner={runner} subtitle="Friends" />
-                ))}
-              </View>
-            </View>
-          ) : null}
-
-          <View>
-            <Text className="mb-3 text-lg font-extrabold text-ink">Discover runners</Text>
-            <View className="gap-2">
-              {people.map((runner) => (
-                <RunnerRow
-                  key={runner.id}
-                  runner={runner}
-                  subtitle={`${experienceLabel(runner.experience_level)} · ${runner.weekly_km.toFixed(0)} km this week`}
-                  trailing={
-                    <FollowButton
-                      following={isFollowing(runner.id)}
-                      onPress={async () => {
-                        await toggleFollow(runner.id);
-                        refresh();
-                      }}
-                    />
-                  }
-                />
-              ))}
-            </View>
           </View>
         </View>
       ) : null}

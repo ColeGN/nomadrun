@@ -28,7 +28,7 @@ type SocialState = {
   feedOverrides: PersistedSocial['feedOverrides'];
   hydrate: () => Promise<void>;
   bindMe: (meId: string) => Promise<void>;
-  getFeed: (filter?: 'all' | 'following') => FeedPost[];
+  getFeed: (filter?: 'all' | 'following', meId?: string) => FeedPost[];
   toggleLike: (postId: string) => Promise<void>;
   getComments: (postId: string) => PostComment[];
   addComment: (
@@ -125,16 +125,34 @@ export const useSocialStore = create<SocialState>((set, get) => ({
   },
 
   bindMe: async (meId) => {
-    const friendRequests = get().friendRequests.map((r) =>
+    const current = get().friendRequests;
+    if (!current.some((r) => r.to_user_id === '__me__')) return;
+    const friendRequests = current.map((r) =>
       r.to_user_id === '__me__' ? { ...r, to_user_id: meId } : r,
     );
     set({ friendRequests });
     await persist(get);
   },
 
-  getFeed: (filter = 'all') => {
+  getFeed: (filter = 'all', meId?: string) => {
     const { followingIds, likedPostIds, comments, feedOverrides } = get();
-    const feed = buildFeed(likedPostIds, comments, feedOverrides);
+    let feed = buildFeed(likedPostIds, comments, feedOverrides).map((p) => ({
+      ...p,
+      visibility: p.visibility ?? (p.is_public ? ('public' as const) : ('private' as const)),
+    }));
+
+    feed = feed.filter((p) => {
+      const visibility = p.visibility ?? 'public';
+      if (!meId || p.user_id === meId) return visibility !== 'private' || p.user_id === meId;
+      if (visibility === 'public') return true;
+      if (visibility === 'private') return false;
+      if (visibility === 'followers') return followingIds.includes(p.user_id);
+      if (visibility === 'friends') {
+        return get().friendshipStatus(p.user_id, meId) === 'friends';
+      }
+      return true;
+    });
+
     if (filter === 'following') {
       return feed.filter((p) => followingIds.includes(p.user_id));
     }

@@ -17,6 +17,7 @@ const config = {
       NSLocationAlwaysAndWhenInUseUsageDescription:
         'NomadRun needs background location so GPS tracking continues when the screen is locked.',
       UIBackgroundModes: ['location'],
+      LSApplicationQueriesSchemes: ['comgooglemaps', 'googlechromes'],
     },
   },
   android: {

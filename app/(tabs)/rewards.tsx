@@ -1,28 +1,71 @@
 import { Text, View } from 'react-native';
-import { RewardCard } from '@/components/RewardCard';
+import { router } from 'expo-router';
+import { ShopDealCard } from '@/components/ShopDealCard';
 import { Screen } from '@/components/Screen';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { shortDate } from '@/lib/format';
 import { useChallengeStore } from '@/stores/challengeStore';
 
 export default function RewardsScreen() {
   const rewards = useChallengeStore((s) => s.rewards);
+  const open = rewards.filter((r) => !r.is_redeemed);
+  const used = rewards.filter((r) => r.is_redeemed);
 
   return (
     <Screen>
-      <Text className="text-3xl font-black text-ink">Rewards wallet</Text>
+      <Text className="text-3xl font-black text-ink">Rewards</Text>
       <Text className="mt-2 text-muted">
-        Unique QR codes for partner cafés and shops. Single-use and time-limited.
+        Your unlocked shop QRs. Finish a challenge on Home to earn a deal + XP.
       </Text>
-      <View className="mt-6 gap-3">
-        {rewards.length === 0 ? (
+
+      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">Ready to redeem</Text>
+      <View className="gap-4">
+        {open.length === 0 ? (
           <EmptyState
             title="No rewards yet"
-            subtitle="Complete a challenge to unlock your first discount."
+            subtitle="Complete a challenge from the Home feed."
           />
         ) : (
-          rewards.map((r) => <RewardCard key={r.id} reward={r} />)
+          open.map((r) => (
+            <ShopDealCard
+              key={r.id}
+              imageUrl={r.partner_image_url}
+              title={r.reward_title}
+              description={
+                r.reward_description?.trim() ||
+                `Show your QR at ${r.partner_name} to redeem.`
+              }
+              partnerName={r.partner_name}
+              discountPercent={r.discount_percent}
+              badgeLabel={r.discount_percent ? null : 'UNLOCKED'}
+              footer={`Expires ${shortDate(r.expires_at)} · ${r.code}`}
+              onPress={() => router.push(`/reward/${r.id}`)}
+            />
+          ))
         )}
       </View>
+
+      {used.length > 0 ? (
+        <View className="mt-10">
+          <Text className="mb-3 text-lg font-extrabold text-ink">Redeemed</Text>
+          <View className="gap-4">
+            {used.map((r) => (
+              <ShopDealCard
+                key={r.id}
+                imageUrl={r.partner_image_url}
+                title={r.reward_title}
+                description={`Redeemed at ${r.partner_name}`}
+                partnerName={r.partner_name}
+                discountPercent={r.discount_percent}
+                badgeLabel="USED"
+                footer={r.code}
+                dimmed
+                onPress={() => router.push(`/reward/${r.id}`)}
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
     </Screen>
   );
 }

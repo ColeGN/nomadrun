@@ -15,6 +15,7 @@ export default function ActiveRunScreen() {
   const resume = useRunStore((s) => s.resume);
   const stopToReview = useRunStore((s) => s.stopToReview);
   const liveStats = useRunStore((s) => s.liveStats);
+  const plannedRoute = useRunStore((s) => s.plannedRoute);
   const [, tick] = useState(0);
 
   useEffect(() => {
@@ -49,7 +50,18 @@ export default function ActiveRunScreen() {
         ) : null}
 
         <View className="mt-6">
-          <RouteMap points={points} height={220} />
+          <RouteMap
+            points={points}
+            plannedCoordinates={plannedRoute?.coordinates}
+            height={220}
+            showUserLocation
+            fitKey={points.length}
+          />
+          {plannedRoute ? (
+            <Text className="mt-2 text-center text-xs text-muted">
+              Following {plannedRoute.title} ({plannedRoute.distanceKm.toFixed(1)} km)
+            </Text>
+          ) : null}
         </View>
       </View>
 
