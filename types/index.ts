@@ -188,6 +188,8 @@ export type PublicRunner = {
   current_streak: number;
   challenges_completed: number;
   total_runs: number;
+  /** Private accounts only share activity with followers/friends. */
+  is_private?: boolean;
 };
 
 export type FriendshipStatus = 'none' | 'pending_sent' | 'pending_received' | 'friends';

@@ -55,7 +55,7 @@ export default function ActiveRunScreen() {
             plannedCoordinates={plannedRoute?.coordinates}
             height={220}
             showUserLocation
-            fitKey={points.length}
+            fitKey={plannedRoute?.id ?? 'live'}
           />
           {plannedRoute ? (
             <Text className="mt-2 text-center text-xs text-muted">

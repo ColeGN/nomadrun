@@ -180,15 +180,15 @@ export default function CommunityScreen() {
                     key={runner.id}
                     runner={runner}
                     subtitle={`${experienceLabel(runner.experience_level)} · ${runner.weekly_km.toFixed(0)} km this week`}
-                    trailing={
-                      <FollowButton
-                        following={isFollowing(runner.id)}
-                        onPress={async () => {
-                          await toggleFollow(runner.id);
-                          refresh();
-                        }}
-                      />
-                    }
+                  trailing={
+                    <FollowButton
+                      following={isFollowing(runner.id)}
+                      onPress={async () => {
+                        await toggleFollow(runner.id, meId || undefined);
+                        refresh();
+                      }}
+                    />
+                  }
                   />
                 ))}
               </View>

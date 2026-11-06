@@ -47,6 +47,7 @@ export function RouteMap({
   fitKey,
 }: Props) {
   const mapRef = useRef<MapView | null>(null);
+  const didFitPlanned = useRef<string | number | null>(null);
 
   const trackCoords =
     points && points.length
@@ -54,15 +55,23 @@ export function RouteMap({
       : decodePolyline(polyline ?? '');
 
   const planned = plannedCoordinates ?? [];
-  const fitCoords = trackCoords.length ? trackCoords : planned;
+  const hasPlanned = planned.length > 1;
+
+  // Prefer the full planned course for camera so live crumbs don't crop the route out.
+  const fitCoords = hasPlanned ? planned : trackCoords;
 
   useEffect(() => {
     if (!fitCoords.length || !mapRef.current) return;
+    // When a planned route is shown, fit once per fitKey — not on every GPS tick.
+    if (hasPlanned) {
+      if (didFitPlanned.current === fitKey) return;
+      didFitPlanned.current = fitKey ?? 'planned';
+    }
     mapRef.current.fitToCoordinates(fitCoords, {
       edgePadding: { top: 36, right: 36, bottom: 36, left: 36 },
       animated: true,
     });
-  }, [fitKey, fitCoords.length]);
+  }, [fitKey, hasPlanned, fitCoords.length]);
 
   if (!fitCoords.length) {
     return <View className="rounded-2xl bg-surface-2" style={{ height }} />;

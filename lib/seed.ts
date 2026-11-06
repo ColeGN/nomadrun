@@ -253,6 +253,7 @@ export const DEMO_RUNNERS: PublicRunner[] = [
     current_streak: 3,
     challenges_completed: 2,
     total_runs: 29,
+    is_private: true,
   },
   {
     id: 'u5',

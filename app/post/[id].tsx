@@ -26,10 +26,11 @@ export default function PostDetailScreen() {
   const [sending, setSending] = useState(false);
   const [, bump] = useState(0);
 
+  const meId = sessionUserId ?? profile?.id;
   const post = useMemo(
-    () => getFeed('all').find((p) => p.id === id),
+    () => getFeed('all', meId).find((p) => p.id === id),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [id, likedPostIds, commentsState, getFeed],
+    [id, likedPostIds, commentsState, getFeed, meId],
   );
   const comments = id ? getComments(id) : [];
 

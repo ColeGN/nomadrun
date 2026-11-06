@@ -7,6 +7,7 @@ import { Screen } from '@/components/Screen';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { colors } from '@/constants/theme';
 import { useAuthStore } from '@/stores/authStore';
+import { useSocialStore } from '@/stores/socialStore';
 import type { PostVisibility } from '@/types';
 
 const VISIBILITY: { value: PostVisibility; label: string; hint: string }[] = [
@@ -21,8 +22,10 @@ export default function SettingsScreen() {
   const { signOut } = useClerk();
   const { startHostedAuth } = useHostedAuth();
   const profile = useAuthStore((s) => s.profile);
+  const sessionUserId = useAuthStore((s) => s.sessionUserId);
   const updateProfile = useAuthStore((s) => s.updateProfile);
   const clearLocalSession = useAuthStore((s) => s.clearLocalSession);
+  const setMyPrivacy = useSocialStore((s) => s.setMyPrivacy);
 
   const [isPrivate, setIsPrivate] = useState(profile?.is_private ?? false);
   const [visibility, setVisibility] = useState<PostVisibility>(
@@ -37,6 +40,8 @@ export default function SettingsScreen() {
       is_private: nextPrivate,
       default_post_visibility: nextVisibility,
     });
+    const meId = sessionUserId ?? profile?.id;
+    if (meId) await setMyPrivacy(meId, nextPrivate);
   };
 
   const openPasswordReset = async () => {
@@ -103,14 +108,9 @@ export default function SettingsScreen() {
           text: 'Delete',
           style: 'destructive',
           onPress: async () => {
+            setBusy(true);
             try {
-              setBusy(true);
-              if (user) {
-                await user.delete();
-              }
-              await signOut();
-              await clearLocalSession();
-              router.replace('/welcome');
+              if (user) await user.delete();
             } catch (e) {
               Alert.alert(
                 'Delete failed',
@@ -118,9 +118,23 @@ export default function SettingsScreen() {
                   ? e.message
                   : 'Could not delete. Check Clerk Dashboard allows user self-deletion.',
               );
-            } finally {
               setBusy(false);
+              return;
             }
+
+            // Account is already gone — never treat signOut noise as a failed delete.
+            try {
+              await signOut();
+            } catch {
+              // ignore
+            }
+            try {
+              await clearLocalSession();
+            } catch {
+              // ignore
+            }
+            router.replace('/welcome');
+            setBusy(false);
           },
         },
       ],
