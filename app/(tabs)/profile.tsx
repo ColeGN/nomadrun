@@ -2,12 +2,15 @@ import { Pressable, Text, View } from 'react-native';
 import { useClerk, useUser } from '@clerk/expo';
 import { router } from 'expo-router';
 import { Avatar } from '@/components/Avatar';
+import { RankBadge } from '@/components/RankBadge';
+import { RankCard } from '@/components/RankCard';
 import { Screen } from '@/components/Screen';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { RunStatCard } from '@/components/ui/RunStatCard';
 import { colors } from '@/constants/theme';
 import { metersToKm } from '@/lib/format';
 import { experienceLabel } from '@/lib/profileOptions';
+import { RANK_TIERS } from '@/lib/ranks';
 import { useAuthStore } from '@/stores/authStore';
 import { useChallengeStore } from '@/stores/challengeStore';
 import { useRunStore } from '@/stores/runStore';
@@ -19,9 +22,8 @@ export default function ProfileScreen() {
   const clearLocalSession = useAuthStore((s) => s.clearLocalSession);
   const history = useRunStore((s) => s.history);
   const rewards = useChallengeStore((s) => s.rewards);
-  const completed = useChallengeStore((s) =>
-    s.participants.filter((p) => p.status === 'completed').length,
-  );
+  const participants = useChallengeStore((s) => s.participants);
+  const completed = participants.filter((p) => p.status === 'completed').length;
 
   const localDistance = history.reduce((s, r) => s + r.distanceMeters, 0);
   const displayName = profile?.full_name || user?.fullName || 'Runner';
@@ -58,12 +60,24 @@ export default function ProfileScreen() {
         </Text>
       )}
 
-      <Pressable
-        onPress={() => router.push('/profile/edit')}
-        className="mt-5 items-center rounded-full border border-border bg-surface px-5 py-3"
-      >
-        <Text className="font-extrabold text-ink">Edit profile</Text>
-      </Pressable>
+      <View className="mt-5 flex-row gap-2">
+        <Pressable
+          onPress={() => router.push('/profile/edit')}
+          className="flex-1 items-center rounded-full border border-border bg-surface px-5 py-3"
+        >
+          <Text className="font-extrabold text-ink">Edit profile</Text>
+        </Pressable>
+        <Pressable
+          onPress={() => router.push('/profile/settings')}
+          className="flex-1 items-center rounded-full border border-border bg-surface px-5 py-3"
+        >
+          <Text className="font-extrabold text-ink">Settings</Text>
+        </Pressable>
+      </View>
+
+      {profile?.is_private ? (
+        <Text className="mt-3 text-xs font-semibold text-secondary">Private account on</Text>
+      ) : null}
 
       {(interests.length > 0 || runTypes.length > 0) && (
         <View className="mt-8">
@@ -98,29 +112,51 @@ export default function ProfileScreen() {
         </View>
       </View>
 
+      <View className="mt-8">
+        <RankCard xp={profile?.xp ?? 0} streak={profile?.current_streak ?? 0} />
+      </View>
+
+      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">Rank badges</Text>
+      <View className="flex-row flex-wrap justify-between gap-y-4">
+        {RANK_TIERS.filter((t) => t.minXp > 0).map((tier) => {
+          const unlocked = (profile?.rank_badges ?? []).includes(tier.id) || (profile?.xp ?? 0) >= tier.minXp;
+          return (
+            <View key={tier.id} style={{ width: '30%' }} className="items-center">
+              <RankBadge rank={tier} size="md" locked={!unlocked} />
+            </View>
+          );
+        })}
+      </View>
+
       <View className="mt-8 flex-row gap-3">
         <RunStatCard
           label="Distance"
           value={`${metersToKm((profile?.total_distance_meters ?? 0) + localDistance, 1)}`}
-          large
         />
-        <RunStatCard label="Runs" value={`${(profile?.total_runs ?? 0) + history.length}`} large />
+        <RunStatCard label="Runs" value={`${(profile?.total_runs ?? 0) + history.length}`} />
+        <RunStatCard label="Done" value={`${completed}`} />
       </View>
       <View className="mt-3 flex-row gap-3">
         <RunStatCard label="Streak" value={`${profile?.current_streak ?? 0}`} />
         <RunStatCard label="Best streak" value={`${profile?.longest_streak ?? 0}`} />
-        <RunStatCard label="Challenges" value={`${completed}`} />
       </View>
 
-      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">Badges</Text>
+      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">Unlocked deals</Text>
       {rewards.length === 0 ? (
-        <Text className="text-sm text-muted">Finish a challenge to earn your first badge.</Text>
+        <Text className="text-sm text-muted">Finish a challenge to unlock a shop QR.</Text>
       ) : (
         <View className="flex-row flex-wrap gap-2">
           {rewards.map((r) => (
-            <View key={r.id} className="rounded-full bg-surface-2 px-3 py-2">
-              <Text className="text-xs font-bold text-primary">{r.reward_title}</Text>
-            </View>
+            <Pressable
+              key={r.id}
+              onPress={() => router.push(`/reward/${r.id}`)}
+              className="rounded-full bg-surface-2 px-3 py-2"
+            >
+              <Text className="text-xs font-bold text-primary">
+                {r.discount_percent ? `${r.discount_percent}% · ` : ''}
+                {r.reward_title}
+              </Text>
+            </Pressable>
           ))}
         </View>
       )}

@@ -1,4 +1,4 @@
-import { Text, View } from 'react-native';
+import { Image, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { Screen } from '@/components/Screen';
@@ -8,9 +8,15 @@ import { shortDate } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
 import { useChallengeStore } from '@/stores/challengeStore';
 
+const FALLBACK =
+  'https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=900&q=80';
+
 export default function RewardDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const reward = useChallengeStore((s) => s.rewards.find((r) => r.id === id));
+  const challenge = useChallengeStore((s) =>
+    reward ? s.challenges.find((c) => c.id === reward.challenge_id) : undefined,
+  );
 
   if (!reward) {
     return (
@@ -20,10 +26,38 @@ export default function RewardDetailScreen() {
     );
   }
 
+  const image =
+    reward.partner_image_url || challenge?.partner_image_url || FALLBACK;
+  const discount = reward.discount_percent ?? challenge?.discount_percent ?? null;
+  const badge =
+    discount != null && discount > 0
+      ? `${discount}% OFF`
+      : reward.is_redeemed
+        ? 'REDEEMED'
+        : 'FREE';
+
   return (
     <Screen>
-      <Text className="text-3xl font-black text-ink">{reward.reward_title}</Text>
-      <Text className="mt-2 text-muted">{reward.partner_name}</Text>
+      <View className="overflow-hidden rounded-3xl border border-border">
+        <View style={{ height: 220, position: 'relative' }}>
+          <Image source={{ uri: image }} style={{ width: '100%', height: '100%' }} />
+          <View
+            className="absolute left-3 top-3 rounded-full px-3 py-1.5"
+            style={{ backgroundColor: colors.secondary }}
+          >
+            <Text style={{ color: colors.bg, fontWeight: '900', fontSize: 14 }}>{badge}</Text>
+          </View>
+        </View>
+        <View className="bg-surface px-4 py-4">
+          <Text className="text-2xl font-black text-ink">{reward.reward_title}</Text>
+          <Text className="mt-1 text-muted">{reward.partner_name}</Text>
+          <Text className="mt-3 text-sm leading-5 text-ink">
+            {reward.reward_description ||
+              challenge?.reward_description ||
+              'Show this QR at the partner shop to redeem.'}
+          </Text>
+        </View>
+      </View>
 
       <View className="mt-8 items-center rounded-3xl border border-border bg-surface p-6">
         <QRCode value={reward.qr_payload} size={200} backgroundColor={colors.surface} color={colors.ink} />

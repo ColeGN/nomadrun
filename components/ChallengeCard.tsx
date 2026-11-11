@@ -1,7 +1,5 @@
-import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { BadgePill } from '@/components/ui/BadgePill';
-import { ProgressRing } from '@/components/ui/ProgressRing';
+import { ShopDealCard } from '@/components/ShopDealCard';
 import { shortDate } from '@/lib/format';
 import type { Challenge } from '@/types';
 
@@ -12,32 +10,21 @@ type Props = {
 };
 
 export function ChallengeCard({ challenge, progress = 0, participants = 0 }: Props) {
+  const progressBit =
+    progress > 0 ? ` · ${Math.round(Math.min(1, progress) * 100)}% done` : '';
+  const peopleBit = participants ? ` · ${participants} runners` : '';
+  const xpBit = ` · +${challenge.xp_reward || 100} XP`;
+
   return (
-    <Pressable
+    <ShopDealCard
+      imageUrl={challenge.partner_image_url}
+      title={challenge.reward_title}
+      description={challenge.reward_description || challenge.description}
+      partnerName={challenge.partner_name}
+      discountPercent={challenge.discount_percent}
+      badgeLabel={challenge.discount_percent ? null : 'FREE'}
+      footer={`${challenge.title} · ends ${shortDate(challenge.end_date)}${xpBit}${progressBit}${peopleBit}`}
       onPress={() => router.push(`/challenge/${challenge.id}`)}
-      className="rounded-3xl border border-border bg-surface p-4"
-    >
-      <View className="flex-row items-start justify-between gap-3">
-        <View className="flex-1 gap-2">
-          <BadgePill label={challenge.filter_tag} />
-          <Text className="text-lg font-extrabold text-ink">{challenge.title}</Text>
-          <Text className="text-sm text-muted" numberOfLines={2}>
-            {challenge.description}
-          </Text>
-          <Text className="text-sm font-semibold text-primary">
-            {challenge.reward_title} · {challenge.partner_name}
-          </Text>
-          <Text className="text-xs text-muted">
-            Ends {shortDate(challenge.end_date)}
-            {participants ? ` · ${participants} runners` : ''}
-          </Text>
-        </View>
-        <ProgressRing
-          progress={progress}
-          size={72}
-          label={`${Math.round(progress * 100)}%`}
-        />
-      </View>
-    </Pressable>
+    />
   );
 }

@@ -17,6 +17,8 @@ type PersistedSocial = {
   likedPostIds: string[];
   comments: PostComment[];
   feedOverrides: Record<string, Partial<Pick<FeedPost, 'likes_count' | 'liked_by_me' | 'comments_count'>>>;
+  /** User ids that opted into a private account (includes the signed-in user when enabled). */
+  privateUserIds: string[];
 };
 
 type SocialState = {
@@ -26,9 +28,13 @@ type SocialState = {
   likedPostIds: string[];
   comments: PostComment[];
   feedOverrides: PersistedSocial['feedOverrides'];
+  privateUserIds: string[];
   hydrate: () => Promise<void>;
   bindMe: (meId: string) => Promise<void>;
-  getFeed: (filter?: 'all' | 'following') => FeedPost[];
+  setMyPrivacy: (meId: string, isPrivate: boolean) => Promise<void>;
+  isPrivateAccount: (userId: string) => boolean;
+  canSeeRunnerActivity: (authorId: string, viewerId?: string) => boolean;
+  getFeed: (filter?: 'all' | 'following', meId?: string) => FeedPost[];
   toggleLike: (postId: string) => Promise<void>;
   getComments: (postId: string) => PostComment[];
   addComment: (
@@ -39,7 +45,10 @@ type SocialState = {
   getRunner: (userId: string) => PublicRunner | undefined;
   getPeople: () => PublicRunner[];
   isFollowing: (userId: string) => boolean;
-  toggleFollow: (userId: string) => Promise<void>;
+  toggleFollow: (
+    userId: string,
+    meId?: string,
+  ) => Promise<'followed' | 'unfollowed' | 'requested' | 'cancelled'>;
   friendshipStatus: (userId: string, meId: string) => FriendshipStatus;
   sendFriendRequest: (toUserId: string, meId: string) => Promise<void>;
   respondFriendRequest: (requestId: string, accept: boolean) => Promise<void>;
@@ -65,8 +74,13 @@ async function persist(get: () => SocialState) {
     likedPostIds: s.likedPostIds,
     comments: s.comments,
     feedOverrides: s.feedOverrides,
+    privateUserIds: s.privateUserIds,
   };
   await setSocialState(payload);
+}
+
+function seedPrivateIds() {
+  return DEMO_RUNNERS.filter((r) => r.is_private).map((r) => r.id);
 }
 
 function buildFeed(
@@ -106,6 +120,7 @@ export const useSocialStore = create<SocialState>((set, get) => ({
   likedPostIds: DEMO_FEED.filter((p) => p.liked_by_me).map((p) => p.id),
   comments: DEMO_COMMENTS,
   feedOverrides: {},
+  privateUserIds: seedPrivateIds(),
 
   hydrate: async () => {
     const stored = await getSocialState<PersistedSocial>();
@@ -116,6 +131,9 @@ export const useSocialStore = create<SocialState>((set, get) => ({
         likedPostIds: stored.likedPostIds ?? [],
         comments: stored.comments?.length ? stored.comments : DEMO_COMMENTS,
         feedOverrides: stored.feedOverrides ?? {},
+        privateUserIds: Array.from(
+          new Set([...(stored.privateUserIds ?? []), ...seedPrivateIds()]),
+        ),
         hydrated: true,
       });
       return;
@@ -125,16 +143,64 @@ export const useSocialStore = create<SocialState>((set, get) => ({
   },
 
   bindMe: async (meId) => {
-    const friendRequests = get().friendRequests.map((r) =>
+    const current = get().friendRequests;
+    if (!current.some((r) => r.to_user_id === '__me__')) return;
+    const friendRequests = current.map((r) =>
       r.to_user_id === '__me__' ? { ...r, to_user_id: meId } : r,
     );
     set({ friendRequests });
     await persist(get);
   },
 
-  getFeed: (filter = 'all') => {
+  setMyPrivacy: async (meId, isPrivate) => {
+    const setIds = new Set(get().privateUserIds);
+    if (isPrivate) setIds.add(meId);
+    else setIds.delete(meId);
+    set({ privateUserIds: Array.from(setIds) });
+    await persist(get);
+  },
+
+  isPrivateAccount: (userId) => {
+    const runner = DEMO_RUNNERS.find((r) => r.id === userId);
+    return Boolean(runner?.is_private) || get().privateUserIds.includes(userId);
+  },
+
+  canSeeRunnerActivity: (authorId, viewerId) => {
+    if (!viewerId) return !get().isPrivateAccount(authorId);
+    if (authorId === viewerId) return true;
+    if (!get().isPrivateAccount(authorId)) return true;
+    if (get().followingIds.includes(authorId)) return true;
+    return get().friendshipStatus(authorId, viewerId) === 'friends';
+  },
+
+  getFeed: (filter = 'all', meId?: string) => {
     const { followingIds, likedPostIds, comments, feedOverrides } = get();
-    const feed = buildFeed(likedPostIds, comments, feedOverrides);
+    let feed = buildFeed(likedPostIds, comments, feedOverrides).map((p) => ({
+      ...p,
+      visibility: p.visibility ?? (p.is_public ? ('public' as const) : ('private' as const)),
+    }));
+
+    feed = feed.filter((p) => {
+      const visibility = p.visibility ?? 'public';
+      // Own posts: author always sees them (including private).
+      if (meId && p.user_id === meId) return true;
+      // No viewer → only truly public posts from public accounts.
+      if (!meId) {
+        return visibility === 'public' && !get().isPrivateAccount(p.user_id);
+      }
+      // Private accounts: followers/friends only, regardless of post audience.
+      if (get().isPrivateAccount(p.user_id) && !get().canSeeRunnerActivity(p.user_id, meId)) {
+        return false;
+      }
+      if (visibility === 'public') return true;
+      if (visibility === 'private') return false;
+      if (visibility === 'followers') return followingIds.includes(p.user_id);
+      if (visibility === 'friends') {
+        return get().friendshipStatus(p.user_id, meId) === 'friends';
+      }
+      return false;
+    });
+
     if (filter === 'following') {
       return feed.filter((p) => followingIds.includes(p.user_id));
     }
@@ -188,13 +254,43 @@ export const useSocialStore = create<SocialState>((set, get) => ({
 
   isFollowing: (userId) => get().followingIds.includes(userId),
 
-  toggleFollow: async (userId) => {
+  toggleFollow: async (userId, meId) => {
     const { followingIds } = get();
-    const next = followingIds.includes(userId)
-      ? followingIds.filter((id) => id !== userId)
-      : [...followingIds, userId];
-    set({ followingIds: next });
+    if (followingIds.includes(userId)) {
+      set({ followingIds: followingIds.filter((id) => id !== userId) });
+      await persist(get);
+      return 'unfollowed';
+    }
+
+    // Private accounts require a friend request before follow access.
+    if (get().isPrivateAccount(userId) && meId) {
+      const status = get().friendshipStatus(userId, meId);
+      if (status === 'friends') {
+        set({ followingIds: [...followingIds, userId] });
+        await persist(get);
+        return 'followed';
+      }
+      // They already asked: accepting grants friendship and follows them.
+      if (status === 'pending_received') {
+        const incoming = get()
+          .getIncomingRequests(meId)
+          .find((r) => r.from_user_id === userId);
+        if (incoming) {
+          await get().respondFriendRequest(incoming.id, true);
+          return 'followed';
+        }
+      }
+      if (status === 'pending_sent') {
+        await get().cancelFriendRequest(userId, meId);
+        return 'cancelled';
+      }
+      await get().sendFriendRequest(userId, meId);
+      return 'requested';
+    }
+
+    set({ followingIds: [...followingIds, userId] });
     await persist(get);
+    return 'followed';
   },
 
   friendshipStatus: (userId, meId) => {

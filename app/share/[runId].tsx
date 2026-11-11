@@ -42,6 +42,7 @@ export default function ShareScreen() {
           splits: [],
           caption: feedFallback.caption ?? undefined,
           isPublic: true,
+          visibility: 'public',
           synced: true,
           createdAt: feedFallback.created_at,
         }

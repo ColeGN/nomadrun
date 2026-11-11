@@ -43,11 +43,15 @@ export type LocalRunDraft = {
   photoUri?: string;
   caption?: string;
   isPublic: boolean;
+  visibility: PostVisibility;
   synced: boolean;
   createdAt: string;
 };
 
 export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced' | 'elite';
+
+/** Who can see a run post. */
+export type PostVisibility = 'public' | 'followers' | 'friends' | 'private';
 
 export type Profile = {
   id: string;
@@ -61,6 +65,14 @@ export type Profile = {
   experience_level: ExperienceLevel;
   preferred_distance_km: number;
   weekly_goal_km: number;
+  /** If true, only approved followers/friends see profile activity. */
+  is_private: boolean;
+  /** Default audience when saving a run. */
+  default_post_visibility: PostVisibility;
+  /** Experience points earned from completed challenges. */
+  xp: number;
+  /** Rank badge ids unlocked as XP crosses tiers. */
+  rank_badges: string[];
   total_distance_meters: number;
   total_runs: number;
   current_streak: number;
@@ -85,6 +97,10 @@ export type Challenge = {
   discount_percent: number | null;
   partner_name: string;
   partner_logo_url: string | null;
+  /** Shop / offer photo shown on deal cards. */
+  partner_image_url: string | null;
+  /** XP awarded when the challenge is completed. */
+  xp_reward: number;
   max_participants: number | null;
   is_active: boolean;
   filter_tag: string;
@@ -109,7 +125,9 @@ export type Reward = {
   qr_payload: string;
   discount_percent: number | null;
   partner_name: string;
+  partner_image_url?: string | null;
   reward_title: string;
+  reward_description?: string | null;
   expires_at: string;
   is_redeemed: boolean;
   redeemed_at: string | null;
@@ -141,6 +159,7 @@ export type FeedPost = RunRecord & {
   liked_by_me: boolean;
   comments_count: number;
   challenge_badges: string[];
+  visibility?: PostVisibility;
 };
 
 export type LeaderboardMetric = 'weekly_km' | 'monthly_km' | 'streak' | 'challenges';
@@ -169,6 +188,8 @@ export type PublicRunner = {
   current_streak: number;
   challenges_completed: number;
   total_runs: number;
+  /** Private accounts only share activity with followers/friends. */
+  is_private?: boolean;
 };
 
 export type FriendshipStatus = 'none' | 'pending_sent' | 'pending_received' | 'friends';
