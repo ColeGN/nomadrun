@@ -37,6 +37,8 @@ export default function CommunityScreen() {
   const bindMe = useSocialStore((s) => s.bindMe);
   const getPeople = useSocialStore((s) => s.getPeople);
   const isFollowing = useSocialStore((s) => s.isFollowing);
+  const isPrivateAccount = useSocialStore((s) => s.isPrivateAccount);
+  const friendshipStatus = useSocialStore((s) => s.friendshipStatus);
   const toggleFollow = useSocialStore((s) => s.toggleFollow);
   const getIncomingRequests = useSocialStore((s) => s.getIncomingRequests);
   const respondFriendRequest = useSocialStore((s) => s.respondFriendRequest);
@@ -180,15 +182,17 @@ export default function CommunityScreen() {
                     key={runner.id}
                     runner={runner}
                     subtitle={`${experienceLabel(runner.experience_level)} · ${runner.weekly_km.toFixed(0)} km this week`}
-                  trailing={
-                    <FollowButton
-                      following={isFollowing(runner.id)}
-                      onPress={async () => {
-                        await toggleFollow(runner.id, meId || undefined);
-                        refresh();
-                      }}
-                    />
-                  }
+                    trailing={
+                      <FollowButton
+                        following={isFollowing(runner.id)}
+                        isPrivate={isPrivateAccount(runner.id)}
+                        status={meId ? friendshipStatus(runner.id, meId) : 'none'}
+                        onPress={async () => {
+                          await toggleFollow(runner.id, meId || undefined);
+                          refresh();
+                        }}
+                      />
+                    }
                   />
                 ))}
               </View>

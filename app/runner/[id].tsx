@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, router } from 'expo-router';
 import { ActivityCard } from '@/components/ActivityCard';
+import { followButtonLabel } from '@/components/RunnerRow';
 import { Avatar } from '@/components/Avatar';
 import { Screen } from '@/components/Screen';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -126,16 +127,10 @@ export default function RunnerProfileScreen() {
       <View className="mt-5 flex-row gap-2">
         <View className="flex-1">
           <PrimaryButton
-            label={
-              following
-                ? 'Following'
-                : isPrivate && status !== 'friends'
-                  ? status === 'pending_sent'
-                    ? 'Requested'
-                    : 'Request'
-                  : 'Follow'
+            label={followButtonLabel({ following, isPrivate, status })}
+            variant={
+              following || (isPrivate && status === 'pending_sent') ? 'ghost' : 'primary'
             }
-            variant={following ? 'ghost' : 'primary'}
             onPress={async () => {
               await toggleFollow(runner.id, meId || undefined);
               bump((n) => n + 1);

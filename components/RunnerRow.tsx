@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Avatar } from '@/components/Avatar';
 import { colors } from '@/constants/theme';
-import type { PublicRunner } from '@/types';
+import type { FriendshipStatus, PublicRunner } from '@/types';
 
 type Props = {
   runner: PublicRunner;
@@ -31,31 +31,51 @@ export function RunnerRow({ runner, subtitle, trailing, onPress }: Props) {
   );
 }
 
+export function followButtonLabel(input: {
+  following: boolean;
+  isPrivate: boolean;
+  status: FriendshipStatus;
+}): 'Following' | 'Requested' | 'Accept' | 'Request' | 'Follow' {
+  if (input.following) return 'Following';
+  if (input.isPrivate && input.status !== 'friends') {
+    if (input.status === 'pending_sent') return 'Requested';
+    if (input.status === 'pending_received') return 'Accept';
+    return 'Request';
+  }
+  return 'Follow';
+}
+
 export function FollowButton({
   following,
+  isPrivate = false,
+  status = 'none',
   onPress,
 }: {
   following: boolean;
+  isPrivate?: boolean;
+  status?: FriendshipStatus;
   onPress: () => void;
 }) {
+  const label = followButtonLabel({ following, isPrivate, status });
+  const muted = label === 'Following' || label === 'Requested';
   return (
     <Pressable
       onPress={onPress}
       className="rounded-full px-3 py-2"
       style={{
-        backgroundColor: following ? colors.surface2 : colors.primary,
+        backgroundColor: muted ? colors.surface2 : colors.primary,
         borderWidth: 1,
-        borderColor: following ? colors.border : colors.primary,
+        borderColor: muted ? colors.border : colors.primary,
       }}
     >
       <Text
         style={{
-          color: following ? colors.ink : colors.bg,
+          color: muted ? colors.ink : colors.bg,
           fontWeight: '800',
           fontSize: 12,
         }}
       >
-        {following ? 'Following' : 'Follow'}
+        {label}
       </Text>
     </Pressable>
   );

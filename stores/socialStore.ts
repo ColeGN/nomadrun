@@ -267,9 +267,20 @@ export const useSocialStore = create<SocialState>((set, get) => ({
         await persist(get);
         return 'followed';
       }
+      // They already asked: accepting grants friendship and follows them.
+      if (status === 'pending_received') {
+        const incoming = get()
+          .getIncomingRequests(meId)
+          .find((r) => r.from_user_id === userId);
+        if (incoming) {
+          await get().respondFriendRequest(incoming.id, true);
+          return 'followed';
+        }
+      }
       if (status === 'none') {
         await get().sendFriendRequest(userId, meId);
       }
+      // pending_sent, or the request just sent above.
       return 'requested';
     }
 
