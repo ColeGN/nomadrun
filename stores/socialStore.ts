@@ -45,7 +45,10 @@ type SocialState = {
   getRunner: (userId: string) => PublicRunner | undefined;
   getPeople: () => PublicRunner[];
   isFollowing: (userId: string) => boolean;
-  toggleFollow: (userId: string, meId?: string) => Promise<'followed' | 'unfollowed' | 'requested'>;
+  toggleFollow: (
+    userId: string,
+    meId?: string,
+  ) => Promise<'followed' | 'unfollowed' | 'requested' | 'cancelled'>;
   friendshipStatus: (userId: string, meId: string) => FriendshipStatus;
   sendFriendRequest: (toUserId: string, meId: string) => Promise<void>;
   respondFriendRequest: (requestId: string, accept: boolean) => Promise<void>;
@@ -277,10 +280,11 @@ export const useSocialStore = create<SocialState>((set, get) => ({
           return 'followed';
         }
       }
-      if (status === 'none') {
-        await get().sendFriendRequest(userId, meId);
+      if (status === 'pending_sent') {
+        await get().cancelFriendRequest(userId, meId);
+        return 'cancelled';
       }
-      // pending_sent, or the request just sent above.
+      await get().sendFriendRequest(userId, meId);
       return 'requested';
     }
 
