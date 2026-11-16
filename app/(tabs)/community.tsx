@@ -5,6 +5,8 @@ import { Avatar } from '@/components/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { FollowButton, RunnerRow } from '@/components/RunnerRow';
 import { Screen } from '@/components/Screen';
+import { GlassChip } from '@/components/ui/GlassChip';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { colors } from '@/constants/theme';
 import { experienceLabel } from '@/lib/profileOptions';
@@ -89,7 +91,7 @@ export default function CommunityScreen() {
   const metricMeta = BOARD_METRICS.find((m) => m.key === metric)!;
 
   return (
-    <Screen>
+    <Screen tabInset>
       <Text className="text-3xl font-black text-ink">Community</Text>
       <Text className="mt-2 text-muted">
         People and rankings. Run posts live on Home with your challenge feed.
@@ -102,21 +104,12 @@ export default function CommunityScreen() {
             ['board', 'Board'],
           ] as const
         ).map(([key, label]) => (
-          <Pressable
+          <GlassChip
             key={key}
+            label={label}
+            active={tab === key}
             onPress={() => setTab(key)}
-            className="rounded-full px-4 py-2"
-            style={{ backgroundColor: tab === key ? colors.primary : colors.surface }}
-          >
-            <Text
-              style={{
-                color: tab === key ? colors.bg : colors.ink,
-                fontWeight: '800',
-              }}
-            >
-              {label}
-            </Text>
-          </Pressable>
+          />
         ))}
       </View>
 
@@ -205,24 +198,13 @@ export default function CommunityScreen() {
         <View className="mt-6">
           <View className="mb-4 flex-row flex-wrap gap-2">
             {BOARD_METRICS.map((m) => (
-              <Pressable
+              <GlassChip
                 key={m.key}
+                label={m.label}
+                active={metric === m.key}
+                activeColor={colors.secondary}
                 onPress={() => setMetric(m.key)}
-                className="rounded-full px-3 py-2"
-                style={{
-                  backgroundColor: metric === m.key ? colors.secondary : colors.surface2,
-                }}
-              >
-                <Text
-                  style={{
-                    color: metric === m.key ? colors.bg : colors.ink,
-                    fontWeight: '800',
-                    fontSize: 12,
-                  }}
-                >
-                  {m.label}
-                </Text>
-              </Pressable>
+              />
             ))}
           </View>
 
@@ -235,12 +217,9 @@ export default function CommunityScreen() {
                   onPress={() => {
                     if (!isMe) router.push(`/runner/${row.user_id}`);
                   }}
-                  className="flex-row items-center gap-3 rounded-2xl border px-3 py-3"
-                  style={{
-                    borderColor: isMe ? colors.primary : colors.border,
-                    backgroundColor: isMe ? `${colors.primary}14` : colors.surface,
-                  }}
                 >
+                <GlassSurface radius={16} wash={isMe ? 'rgba(124,255,79,0.18)' : undefined}>
+                <View className="flex-row items-center gap-3 px-3 py-3">
                   <Text className="w-8 text-center font-black text-muted">#{row.rank}</Text>
                   <Avatar uri={row.avatar_url} name={row.full_name} size={40} />
                   <View className="flex-1">
@@ -255,6 +234,8 @@ export default function CommunityScreen() {
                       ? `${row.value.toFixed(1)} ${metricMeta.unit}`
                       : `${Math.round(row.value)}${metricMeta.unit ? ` ${metricMeta.unit}` : ''}`}
                   </Text>
+                </View>
+                </GlassSurface>
                 </Pressable>
               );
             })}

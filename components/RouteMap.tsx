@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline, type Region } from 'react-native-maps';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { colors } from '@/constants/theme';
 import { decodePolyline } from '@/lib/geo';
 import type { GpsPoint } from '@/types';
@@ -74,14 +75,14 @@ export function RouteMap({
   }, [fitKey, hasPlanned, fitCoords.length]);
 
   if (!fitCoords.length) {
-    return <View className="rounded-2xl bg-surface-2" style={{ height }} />;
+    return <GlassSurface radius={16} style={{ height }}><View style={{ height }} /></GlassSurface>;
   }
 
   const start = planned[0] ?? trackCoords[0];
   const end = planned[planned.length - 1] ?? trackCoords[trackCoords.length - 1];
 
   return (
-    <View className="overflow-hidden rounded-2xl border border-border" style={{ height }}>
+    <View className="overflow-hidden rounded-2xl" style={{ height }}>
       <MapView
         ref={mapRef}
         style={StyleSheet.absoluteFill}

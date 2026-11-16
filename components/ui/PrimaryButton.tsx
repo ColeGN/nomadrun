@@ -1,4 +1,5 @@
-import { ActivityIndicator, Pressable, Text } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { colors } from '@/constants/theme';
 
 type Props = {
@@ -27,6 +28,22 @@ export function PrimaryButton({
   const text =
     variant === 'primary' || variant === 'secondary' ? colors.bg : colors.ink;
 
+  if (variant === 'ghost') {
+    return (
+      <Pressable onPress={onPress} disabled={disabled || loading} style={{ opacity: disabled || loading ? 0.5 : 1 }}>
+        <GlassSurface radius={999}>
+          <View className="items-center px-5 py-4">
+            {loading ? (
+              <ActivityIndicator color={colors.ink} />
+            ) : (
+              <Text style={{ color: colors.ink, fontWeight: '800', fontSize: 16 }}>{label}</Text>
+            )}
+          </View>
+        </GlassSurface>
+      </Pressable>
+    );
+  }
+
   return (
     <Pressable
       onPress={onPress}
@@ -35,8 +52,6 @@ export function PrimaryButton({
       style={{
         backgroundColor: bg,
         opacity: disabled || loading ? 0.5 : 1,
-        borderWidth: variant === 'ghost' ? 1 : 0,
-        borderColor: colors.border,
       }}
     >
       {loading ? (

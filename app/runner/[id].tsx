@@ -5,10 +5,10 @@ import { ActivityCard } from '@/components/ActivityCard';
 import { followButtonLabel } from '@/components/RunnerRow';
 import { Avatar } from '@/components/Avatar';
 import { Screen } from '@/components/Screen';
+import { BadgePill } from '@/components/ui/BadgePill';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { RunStatCard } from '@/components/ui/RunStatCard';
-import { colors } from '@/constants/theme';
 import { experienceLabel } from '@/lib/profileOptions';
 import { useAuthStore } from '@/stores/authStore';
 import { useSocialStore } from '@/stores/socialStore';
@@ -107,15 +107,7 @@ export default function RunnerProfileScreen() {
       {runner.interests.length > 0 ? (
         <View className="mt-4 flex-row flex-wrap gap-2">
           {runner.interests.map((interest) => (
-            <View
-              key={interest}
-              className="rounded-full px-3 py-1.5"
-              style={{ backgroundColor: `${colors.primary}22`, borderColor: colors.primary, borderWidth: 1 }}
-            >
-              <Text style={{ color: colors.primary, fontWeight: '700', fontSize: 12 }}>
-                {interest}
-              </Text>
-            </View>
+            <BadgePill key={interest} label={interest} />
           ))}
         </View>
       ) : null}

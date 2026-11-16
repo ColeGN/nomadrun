@@ -3,6 +3,7 @@ import { Text, TextInput, View } from 'react-native';
 import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { ChipSelect } from '@/components/ui/ChipSelect';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { colors } from '@/constants/theme';
@@ -110,13 +111,15 @@ function Field(props: { label: string; value: string; onChangeText: (v: string) 
   return (
     <View>
       <Text className="mb-2 text-xs font-semibold uppercase text-muted">{props.label}</Text>
+      <GlassSurface radius={16}>
       <TextInput
         value={props.value}
         onChangeText={props.onChangeText}
         placeholderTextColor={colors.muted}
-        className="rounded-2xl border border-border bg-surface px-4 py-3 text-ink"
+        className="px-4 py-3 text-ink"
         style={{ color: colors.ink }}
       />
+      </GlassSurface>
     </View>
   );
 }

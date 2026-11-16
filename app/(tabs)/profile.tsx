@@ -5,7 +5,7 @@ import { Avatar } from '@/components/Avatar';
 import { RankBadge } from '@/components/RankBadge';
 import { RankCard } from '@/components/RankCard';
 import { Screen } from '@/components/Screen';
-import { PrimaryButton } from '@/components/ui/PrimaryButton';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { RunStatCard } from '@/components/ui/RunStatCard';
 import { colors } from '@/constants/theme';
 import { metersToKm } from '@/lib/format';
@@ -33,22 +33,32 @@ export default function ProfileScreen() {
   const runTypes = profile?.preferred_run_types ?? [];
 
   return (
-    <Screen>
-      <View className="mt-2 flex-row items-start justify-between">
-        <View className="flex-1 flex-row gap-4">
-          <Avatar uri={avatarUrl} name={displayName} size={84} />
-          <View className="flex-1 justify-center">
-            <Text className="text-2xl font-black text-ink">{displayName}</Text>
-            <Text className="mt-1 text-muted">
-              @{profile?.username ?? 'runner'} · {profile?.city ?? 'Ulaanbaatar'}
+    <Screen tabInset>
+      <View className="flex-row items-end gap-4">
+        <View
+          style={{
+            borderRadius: 999,
+            borderWidth: 3,
+            borderColor: 'rgba(255,255,255,0.85)',
+            backgroundColor: 'rgba(255,255,255,0.2)',
+          }}
+        >
+          <Avatar uri={avatarUrl} name={displayName} size={88} />
+        </View>
+        <View className="mb-1 flex-1">
+          <Text className="text-xs font-bold uppercase tracking-widest" style={{ color: colors.primary }}>
+            {profile?.city ?? 'Ulaanbaatar'}
+          </Text>
+          <Text className="mt-1 text-2xl font-black text-ink">{displayName}</Text>
+          <Text className="mt-0.5 text-sm" style={{ color: 'rgba(244,245,247,0.82)' }}>
+            @{profile?.username ?? 'runner'}
+          </Text>
+          {profile?.experience_level ? (
+            <Text className="mt-1 text-sm font-semibold text-primary">
+              {experienceLabel(profile.experience_level)}
             </Text>
-            {profile?.experience_level ? (
-              <Text className="mt-1 text-sm font-semibold text-primary">
-                {experienceLabel(profile.experience_level)}
-              </Text>
-            ) : null}
-            {email ? <Text className="mt-1 text-xs text-muted">{email}</Text> : null}
-          </View>
+          ) : null}
+          {email ? <Text className="mt-1 text-xs text-muted">{email}</Text> : null}
         </View>
       </View>
 
@@ -61,18 +71,22 @@ export default function ProfileScreen() {
       )}
 
       <View className="mt-5 flex-row gap-2">
-        <Pressable
-          onPress={() => router.push('/profile/edit')}
-          className="flex-1 items-center rounded-full border border-border bg-surface px-5 py-3"
-        >
-          <Text className="font-extrabold text-ink">Edit profile</Text>
-        </Pressable>
-        <Pressable
-          onPress={() => router.push('/profile/settings')}
-          className="flex-1 items-center rounded-full border border-border bg-surface px-5 py-3"
-        >
-          <Text className="font-extrabold text-ink">Settings</Text>
-        </Pressable>
+        <GlassSurface radius={999} style={{ flex: 1 }}>
+          <Pressable
+            onPress={() => router.push('/profile/edit')}
+            className="items-center px-5 py-3"
+          >
+            <Text className="font-extrabold text-ink">Edit profile</Text>
+          </Pressable>
+        </GlassSurface>
+        <GlassSurface radius={999} style={{ flex: 1 }}>
+          <Pressable
+            onPress={() => router.push('/profile/settings')}
+            className="items-center px-5 py-3"
+          >
+            <Text className="font-extrabold text-ink">Settings</Text>
+          </Pressable>
+        </GlassSurface>
       </View>
 
       {profile?.is_private ? (
@@ -95,7 +109,8 @@ export default function ProfileScreen() {
 
       <View className="mt-8">
         <Text className="mb-3 text-lg font-extrabold text-ink">Training</Text>
-        <View className="rounded-3xl border border-border bg-surface p-4">
+        <GlassSurface radius={24}>
+        <View className="p-4">
           <Row
             label="Weekly goal"
             value={`${profile?.weekly_goal_km ?? 25} km`}
@@ -110,6 +125,7 @@ export default function ProfileScreen() {
             last
           />
         </View>
+        </GlassSurface>
       </View>
 
       <View className="mt-8">
@@ -122,7 +138,7 @@ export default function ProfileScreen() {
           const unlocked = (profile?.rank_badges ?? []).includes(tier.id) || (profile?.xp ?? 0) >= tier.minXp;
           return (
             <View key={tier.id} style={{ width: '30%' }} className="items-center">
-              <RankBadge rank={tier} size="md" locked={!unlocked} />
+              <RankBadge rank={tier} size="md" locked={!unlocked} glass />
             </View>
           );
         })}
@@ -147,16 +163,17 @@ export default function ProfileScreen() {
       ) : (
         <View className="flex-row flex-wrap gap-2">
           {rewards.map((r) => (
-            <Pressable
-              key={r.id}
-              onPress={() => router.push(`/reward/${r.id}`)}
-              className="rounded-full bg-surface-2 px-3 py-2"
-            >
-              <Text className="text-xs font-bold text-primary">
-                {r.discount_percent ? `${r.discount_percent}% · ` : ''}
-                {r.reward_title}
-              </Text>
-            </Pressable>
+            <GlassSurface key={r.id} radius={999}>
+              <Pressable
+                onPress={() => router.push(`/reward/${r.id}`)}
+                className="px-3 py-2"
+              >
+                <Text className="text-xs font-bold text-primary">
+                  {r.discount_percent ? `${r.discount_percent}% · ` : ''}
+                  {r.reward_title}
+                </Text>
+              </Pressable>
+            </GlassSurface>
           ))}
         </View>
       )}
@@ -166,15 +183,18 @@ export default function ProfileScreen() {
       </Pressable>
 
       <View className="mt-10">
-        <PrimaryButton
-          label="Log out"
-          variant="ghost"
-          onPress={async () => {
-            await signOut();
-            await clearLocalSession();
-            router.replace('/welcome');
-          }}
-        />
+        <GlassSurface radius={999}>
+          <Pressable
+            onPress={async () => {
+              await signOut();
+              await clearLocalSession();
+              router.replace('/welcome');
+            }}
+            className="items-center px-5 py-4"
+          >
+            <Text className="text-base font-extrabold text-ink">Log out</Text>
+          </Pressable>
+        </GlassSurface>
       </View>
     </Screen>
   );
@@ -182,28 +202,22 @@ export default function ProfileScreen() {
 
 function Chip({ label, tone }: { label: string; tone: 'primary' | 'muted' }) {
   return (
-    <View
-      className="rounded-full px-3 py-2"
-      style={{
-        backgroundColor: tone === 'primary' ? `${colors.primary}22` : colors.surface2,
-        borderWidth: 1,
-        borderColor: tone === 'primary' ? colors.primary : colors.border,
-      }}
-    >
-      <Text
-        className="text-xs font-bold capitalize"
-        style={{ color: tone === 'primary' ? colors.primary : colors.muted }}
-      >
-        {label}
-      </Text>
-    </View>
+    <GlassSurface radius={999}>
+      <View className="px-3 py-2">
+        <Text
+          className="text-xs font-bold capitalize"
+          style={{ color: tone === 'primary' ? colors.primary : colors.ink }}
+        >
+          {label}
+        </Text>
+      </View>
+    </GlassSurface>
   );
 }
 
 function Row({
   label,
   value,
-  last,
 }: {
   label: string;
   value: string;
@@ -212,7 +226,6 @@ function Row({
   return (
     <View
       className="flex-row items-center justify-between py-3"
-      style={{ borderBottomWidth: last ? 0 : 1, borderBottomColor: colors.border }}
     >
       <Text className="text-muted">{label}</Text>
       <Text className="font-bold text-ink">{value}</Text>

@@ -1,8 +1,8 @@
 import { Modal, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RouteMap } from '@/components/RouteMap';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
-import { colors } from '@/constants/theme';
 import { openRouteInGoogleMaps } from '@/lib/openMaps';
 
 type LatLng = { latitude: number; longitude: number };
@@ -30,7 +30,7 @@ export function FullRouteMapModal({
 
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
-      <View className="flex-1 bg-bg" style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}>
+      <View className="flex-1" style={{ paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: 'transparent' }}>
         <View className="flex-row items-center justify-between px-5 py-3">
           <View className="flex-1 pr-3">
             <Text className="text-lg font-black text-ink" numberOfLines={1}>
@@ -42,12 +42,10 @@ export function FullRouteMapModal({
               </Text>
             ) : null}
           </View>
-          <Pressable
-            onPress={onClose}
-            className="rounded-full border border-border px-3 py-2"
-            style={{ backgroundColor: colors.surface }}
-          >
-            <Text className="font-bold text-ink">Close</Text>
+          <Pressable onPress={onClose}>
+            <GlassSurface radius={999}>
+              <Text className="px-3 py-2 font-bold text-ink">Close</Text>
+            </GlassSurface>
           </Pressable>
         </View>
 

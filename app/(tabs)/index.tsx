@@ -6,6 +6,7 @@ import { ChallengeCard } from '@/components/ChallengeCard';
 import { RankCard } from '@/components/RankCard';
 import { RankUpModal } from '@/components/RankUpModal';
 import { Screen } from '@/components/Screen';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { metersToKm } from '@/lib/format';
 import { getTodayActivity, type HealthActivity } from '@/lib/health';
 import { getJoinedProgress, useChallengeStore } from '@/stores/challengeStore';
@@ -58,7 +59,7 @@ export default function HomeScreen() {
   );
 
   return (
-    <Screen>
+    <Screen tabInset>
       <Text className="text-sm font-bold uppercase tracking-widest text-primary">NomadRun</Text>
       <Text className="mt-2 text-3xl font-black text-ink">
         Hey {profile?.full_name?.split(' ')[0] ?? 'Runner'}
@@ -70,16 +71,20 @@ export default function HomeScreen() {
       </View>
 
       <View className="mt-4 flex-row gap-3">
-        <View className="flex-1 rounded-3xl border border-border bg-surface p-4">
-          <Text className="text-xs font-semibold uppercase text-muted">Today steps</Text>
-          <Text className="mt-1 text-2xl font-black text-ink">{today.steps.toLocaleString()}</Text>
-        </View>
-        <View className="flex-1 rounded-3xl border border-border bg-surface p-4">
-          <Text className="text-xs font-semibold uppercase text-muted">Today km</Text>
-          <Text className="mt-1 text-2xl font-black text-ink">
-            {metersToKm(today.distanceMeters, 1)}
-          </Text>
-        </View>
+        <GlassSurface radius={24} style={{ flex: 1 }}>
+          <View className="p-4">
+            <Text className="text-xs font-semibold uppercase text-muted">Today steps</Text>
+            <Text className="mt-1 text-2xl font-black text-ink">{today.steps.toLocaleString()}</Text>
+          </View>
+        </GlassSurface>
+        <GlassSurface radius={24} style={{ flex: 1 }}>
+          <View className="p-4">
+            <Text className="text-xs font-semibold uppercase text-muted">Today km</Text>
+            <Text className="mt-1 text-2xl font-black text-ink">
+              {metersToKm(today.distanceMeters, 1)}
+            </Text>
+          </View>
+        </GlassSurface>
       </View>
 
       <Pressable
@@ -89,12 +94,13 @@ export default function HomeScreen() {
         <Text className="text-lg font-black text-bg">Start Run</Text>
       </Pressable>
 
-      <Pressable
-        onPress={() => router.push('/routes')}
-        className="mt-3 items-center rounded-full border border-border bg-surface py-4"
-      >
-        <Text className="text-base font-extrabold text-ink">Best road route</Text>
-        <Text className="mt-1 text-xs text-muted">Real streets · 5–20 km · Google Maps</Text>
+      <Pressable onPress={() => router.push('/routes')} className="mt-3">
+        <GlassSurface radius={999}>
+          <View className="items-center py-4">
+            <Text className="text-base font-extrabold text-ink">Best road route</Text>
+            <Text className="mt-1 text-xs text-muted">Real streets · 5–20 km · Google Maps</Text>
+          </View>
+        </GlassSurface>
       </Pressable>
 
       <View className="mt-8 flex-row items-center justify-between">

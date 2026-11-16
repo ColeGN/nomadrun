@@ -1,4 +1,5 @@
 import { Pressable, Text, View } from 'react-native';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { colors } from '@/constants/theme';
 
 type Option = { value: string; label: string; hint?: string };
@@ -27,17 +28,8 @@ export function ChipSelect({ options, selected, onChange, multi = true }: Props)
     <View className="flex-row flex-wrap gap-2">
       {options.map((opt) => {
         const active = selected.includes(opt.value);
-        return (
-          <Pressable
-            key={opt.value}
-            onPress={() => toggle(opt.value)}
-            className="rounded-full px-3.5 py-2"
-            style={{
-              backgroundColor: active ? colors.primary : colors.surface2,
-              borderWidth: 1,
-              borderColor: active ? colors.primary : colors.border,
-            }}
-          >
+        const label = (
+          <View className="px-3.5 py-2">
             <Text
               style={{
                 color: active ? colors.bg : colors.ink,
@@ -50,6 +42,23 @@ export function ChipSelect({ options, selected, onChange, multi = true }: Props)
             {opt.hint && active ? (
               <Text style={{ color: colors.bg, fontSize: 10, opacity: 0.7 }}>{opt.hint}</Text>
             ) : null}
+          </View>
+        );
+        if (!active) {
+          return (
+            <Pressable key={opt.value} onPress={() => toggle(opt.value)}>
+              <GlassSurface radius={999}>{label}</GlassSurface>
+            </Pressable>
+          );
+        }
+        return (
+          <Pressable
+            key={opt.value}
+            onPress={() => toggle(opt.value)}
+            className="rounded-full"
+            style={{ backgroundColor: colors.primary }}
+          >
+            {label}
           </Pressable>
         );
       })}

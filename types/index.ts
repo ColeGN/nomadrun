@@ -53,6 +53,11 @@ export type ExperienceLevel = 'beginner' | 'intermediate' | 'advanced' | 'elite'
 /** Who can see a run post. */
 export type PostVisibility = 'public' | 'followers' | 'friends' | 'private';
 
+/** Profile cover: stock film, solid dark, a chosen color, or an uploaded photo/video. */
+export type BannerStyle = 'film' | 'dark' | 'color' | 'upload';
+
+export type BannerMediaKind = 'image' | 'video';
+
 export type Profile = {
   id: string;
   username: string;
@@ -69,6 +74,13 @@ export type Profile = {
   is_private: boolean;
   /** Default audience when saving a run. */
   default_post_visibility: PostVisibility;
+  /** Profile banner treatment. */
+  banner_style: BannerStyle;
+  /** Used when `banner_style` is `color`. */
+  banner_color: string | null;
+  /** Local photo or video used when `banner_style` is `upload`. */
+  banner_media_uri: string | null;
+  banner_media_kind: BannerMediaKind | null;
   /** Experience points earned from completed challenges. */
   xp: number;
   /** Rank badge ids unlocked as XP crosses tiers. */

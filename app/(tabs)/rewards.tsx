@@ -12,7 +12,7 @@ export default function RewardsScreen() {
   const used = rewards.filter((r) => r.is_redeemed);
 
   return (
-    <Screen>
+    <Screen tabInset>
       <Text className="text-3xl font-black text-ink">Rewards</Text>
       <Text className="mt-2 text-muted">
         Your unlocked shop QRs. Finish a challenge on Home to earn a deal + XP.

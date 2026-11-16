@@ -6,14 +6,22 @@ type Props = {
   children: ReactNode;
   scroll?: boolean;
   style?: ViewStyle;
+  /** Clear the floating glass tab bar. */
+  tabInset?: boolean;
 };
 
-export function Screen({ children, scroll = true, style }: Props) {
+export function Screen({ children, scroll = true, style, tabInset = false }: Props) {
+  const bottom = tabInset ? 120 : 40;
+
   if (scroll) {
     return (
-      <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
+      <SafeAreaView className="flex-1" style={{ backgroundColor: 'transparent' }} edges={['top']}>
         <ScrollView
-          contentContainerStyle={[{ paddingHorizontal: 20, paddingBottom: 40, paddingTop: 12 }, style]}
+          contentContainerStyle={[
+            { paddingHorizontal: 20, paddingBottom: bottom, paddingTop: 12, backgroundColor: 'transparent' },
+            style,
+          ]}
+          style={{ backgroundColor: 'transparent' }}
           showsVerticalScrollIndicator={false}
         >
           {children}
@@ -23,8 +31,8 @@ export function Screen({ children, scroll = true, style }: Props) {
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-bg" edges={['top']}>
-      <View className="flex-1 px-5 pt-3" style={style}>
+    <SafeAreaView className="flex-1" style={{ backgroundColor: 'transparent' }} edges={['top']}>
+      <View className="flex-1 px-5 pt-3" style={[{ backgroundColor: 'transparent', paddingBottom: bottom }, style]}>
         {children}
       </View>
     </SafeAreaView>

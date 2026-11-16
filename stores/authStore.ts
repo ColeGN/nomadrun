@@ -7,7 +7,14 @@ import {
 } from '@/lib/ranks';
 import { DEMO_PROFILE } from '@/lib/seed';
 import { getDemoSession, setDemoSession } from '@/lib/storage';
-import type { ExperienceLevel, PostVisibility, Profile, RunType } from '@/types';
+import type {
+  BannerMediaKind,
+  BannerStyle,
+  ExperienceLevel,
+  PostVisibility,
+  Profile,
+  RunType,
+} from '@/types';
 
 type ClerkUserHint = {
   full_name?: string | null;
@@ -28,6 +35,10 @@ export type ProfileUpdates = Partial<{
   weekly_goal_km: number;
   is_private: boolean;
   default_post_visibility: PostVisibility;
+  banner_style: BannerStyle;
+  banner_color: string | null;
+  banner_media_uri: string | null;
+  banner_media_kind: BannerMediaKind | null;
   xp: number;
 }>;
 
@@ -69,6 +80,10 @@ function normalizeProfile(raw: Partial<Profile> & Pick<Profile, 'id'>): Profile 
     weekly_goal_km: raw.weekly_goal_km ?? DEMO_PROFILE.weekly_goal_km,
     is_private: raw.is_private ?? false,
     default_post_visibility: raw.default_post_visibility ?? 'public',
+    banner_style: raw.banner_style ?? 'film',
+    banner_color: raw.banner_color ?? null,
+    banner_media_uri: raw.banner_media_uri ?? null,
+    banner_media_kind: raw.banner_media_kind ?? null,
     xp: typeof raw.xp === 'number' ? raw.xp : DEMO_PROFILE.xp,
     rank_badges: Array.isArray(raw.rank_badges)
       ? raw.rank_badges

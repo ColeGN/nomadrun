@@ -1,5 +1,6 @@
 import { Image, Pressable, Text, View } from 'react-native';
-import { colors } from '@/constants/theme';
+import { BadgePill } from '@/components/ui/BadgePill';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 
 type Props = {
   imageUrl: string | null | undefined;
@@ -34,42 +35,21 @@ export function ShopDealCard({
       : badgeLabel?.trim() || null;
 
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      className="overflow-hidden rounded-3xl border border-border bg-surface"
-      style={dimmed ? { opacity: 0.55 } : undefined}
-    >
+    <Pressable onPress={onPress} disabled={!onPress} style={dimmed ? { opacity: 0.55 } : undefined}>
+      <GlassSurface radius={24}>
       <View className="relative w-full" style={{ height: 200 }}>
         <Image
           source={{ uri: imageUrl || FALLBACK_IMAGE }}
           style={{ width: '100%', height: '100%' }}
           resizeMode="cover"
         />
-        <View
-          pointerEvents="none"
-          style={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            bottom: 0,
-            height: 72,
-            backgroundColor: 'transparent',
-          }}
-        />
         {badge ? (
-          <View
-            className="absolute left-3 top-3 rounded-full px-3 py-1.5"
-            style={{ backgroundColor: colors.secondary }}
-          >
-            <Text style={{ color: colors.bg, fontWeight: '900', fontSize: 13 }}>{badge}</Text>
+          <View className="absolute left-3 top-3">
+            <BadgePill label={badge} tone="secondary" />
           </View>
         ) : null}
-        <View
-          className="absolute bottom-3 right-3 rounded-full px-3 py-1.5"
-          style={{ backgroundColor: 'rgba(11,11,15,0.72)' }}
-        >
-          <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 11 }}>{partnerName}</Text>
+        <View className="absolute bottom-3 right-3">
+          <BadgePill label={partnerName} tone="muted" />
         </View>
       </View>
 
@@ -82,6 +62,7 @@ export function ShopDealCard({
           <Text className="mt-2 text-xs font-semibold text-secondary">{footer}</Text>
         ) : null}
       </View>
+      </GlassSurface>
     </Pressable>
   );
 }

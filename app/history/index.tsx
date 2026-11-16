@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Screen } from '@/components/Screen';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { RouteMap } from '@/components/RouteMap';
 import { formatDuration, formatPace, metersToKm, shortDate } from '@/lib/format';
@@ -17,11 +18,9 @@ export default function HistoryScreen() {
           <EmptyState title="No runs yet" subtitle="Start your first GPS run." />
         ) : (
           history.map((run) => (
-            <Pressable
-              key={run.id}
-              onPress={() => router.push(`/history/${run.id}`)}
-              className="rounded-3xl border border-border bg-surface p-4"
-            >
+            <Pressable key={run.id} onPress={() => router.push(`/history/${run.id}`)}>
+            <GlassSurface radius={24}>
+            <View className="p-4">
               <Text className="font-extrabold text-ink">{run.title}</Text>
               <Text className="mt-1 text-xs text-muted">{shortDate(run.startedAt)}</Text>
               <Text className="mt-2 text-sm text-muted">
@@ -31,6 +30,8 @@ export default function HistoryScreen() {
               <View className="mt-3">
                 <RouteMap points={run.gpsPoints} polyline={run.routePolyline} height={100} />
               </View>
+            </View>
+            </GlassSurface>
             </Pressable>
           ))
         )}

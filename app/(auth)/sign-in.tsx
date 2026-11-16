@@ -19,7 +19,7 @@ export default function SignInScreen() {
 
   if (!isLoaded) {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
+      <View style={{ flex: 1, backgroundColor: 'transparent', alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={colors.primary} size="large" />
       </View>
     );
@@ -42,7 +42,7 @@ export default function SignInScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
       <Pressable onPress={() => router.back()} style={{ paddingHorizontal: 20, paddingVertical: 8 }}>
         <Text style={{ color: colors.muted, fontWeight: '600' }}>← Back</Text>
       </Pressable>

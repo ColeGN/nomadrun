@@ -2,6 +2,8 @@ import { Image, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import QRCode from 'react-native-qrcode-svg';
 import { Screen } from '@/components/Screen';
+import { BadgePill } from '@/components/ui/BadgePill';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { colors } from '@/constants/theme';
 import { shortDate } from '@/lib/format';
@@ -38,17 +40,14 @@ export default function RewardDetailScreen() {
 
   return (
     <Screen>
-      <View className="overflow-hidden rounded-3xl border border-border">
+      <GlassSurface radius={24}>
         <View style={{ height: 220, position: 'relative' }}>
           <Image source={{ uri: image }} style={{ width: '100%', height: '100%' }} />
-          <View
-            className="absolute left-3 top-3 rounded-full px-3 py-1.5"
-            style={{ backgroundColor: colors.secondary }}
-          >
-            <Text style={{ color: colors.bg, fontWeight: '900', fontSize: 14 }}>{badge}</Text>
+          <View className="absolute left-3 top-3">
+            <BadgePill label={badge} tone="secondary" />
           </View>
         </View>
-        <View className="bg-surface px-4 py-4">
+        <View className="px-4 py-4">
           <Text className="text-2xl font-black text-ink">{reward.reward_title}</Text>
           <Text className="mt-1 text-muted">{reward.partner_name}</Text>
           <Text className="mt-3 text-sm leading-5 text-ink">
@@ -57,23 +56,31 @@ export default function RewardDetailScreen() {
               'Show this QR at the partner shop to redeem.'}
           </Text>
         </View>
-      </View>
+      </GlassSurface>
 
-      <View className="mt-8 items-center rounded-3xl border border-border bg-surface p-6">
+      <View className="mt-8">
+      <GlassSurface radius={24}>
+      <View className="items-center p-6">
         <QRCode value={reward.qr_payload} size={200} backgroundColor={colors.surface} color={colors.ink} />
         <Text className="mt-4 font-black tracking-widest text-primary">{reward.code}</Text>
         <Text className="mt-2 text-xs text-muted">
           {reward.is_redeemed ? 'Redeemed' : `Expires ${shortDate(reward.expires_at)}`}
         </Text>
       </View>
+      </GlassSurface>
+      </View>
 
-      <View className="mt-6 rounded-3xl border border-border bg-surface p-4">
+      <View className="mt-6">
+      <GlassSurface radius={24}>
+      <View className="p-4">
         <Text className="font-extrabold text-ink">How to redeem</Text>
         <Text className="mt-2 text-sm leading-5 text-muted">
           1. Open this screen at the partner counter.{'\n'}
           2. Let staff scan the QR (or show the code).{'\n'}
           3. Staff marks it redeemed — single use only.
         </Text>
+      </View>
+      </GlassSurface>
       </View>
 
       {!reward.is_redeemed ? (

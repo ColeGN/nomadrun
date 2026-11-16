@@ -3,9 +3,9 @@ import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { FullRouteMapModal } from '@/components/FullRouteMapModal';
 import { RouteMap } from '@/components/RouteMap';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Screen } from '@/components/Screen';
-import { colors } from '@/constants/theme';
 import { openRouteInGoogleMaps } from '@/lib/openMaps';
 import { estimateFinishMinutes } from '@/lib/routes';
 import type { RunType } from '@/types';
@@ -38,17 +38,13 @@ export default function PrepareRunScreen() {
         {TYPES.map((t) => {
           const active = runType === t.id;
           return (
-            <Pressable
-              key={t.id}
-              onPress={() => setRunType(t.id)}
-              className="w-[47%] rounded-3xl border p-4"
-              style={{
-                backgroundColor: colors.surface,
-                borderColor: active ? colors.primary : colors.border,
-              }}
-            >
+            <Pressable key={t.id} onPress={() => setRunType(t.id)} className="w-[47%]">
+            <GlassSurface radius={24} wash={active ? 'rgba(124,255,79,0.18)' : undefined}>
+            <View className="p-4">
               <Text className="text-base font-extrabold text-ink">{t.label}</Text>
               <Text className="mt-1 text-xs text-muted">{t.hint}</Text>
+            </View>
+            </GlassSurface>
             </Pressable>
           );
         })}
@@ -65,7 +61,7 @@ export default function PrepareRunScreen() {
         </View>
 
         {plannedRoute ? (
-          <View className="overflow-hidden rounded-3xl border border-border bg-surface">
+          <GlassSurface radius={24}>
             <RouteMap
               plannedCoordinates={plannedRoute.coordinates}
               height={220}
@@ -107,18 +103,19 @@ export default function PrepareRunScreen() {
               subtitle={`${plannedRoute.distanceKm.toFixed(1)} km`}
               fitKey={plannedRoute.id}
             />
-          </View>
+          </GlassSurface>
         ) : (
-          <Pressable
-            onPress={() => router.push('/routes')}
-            className="rounded-3xl border border-dashed border-border bg-surface px-4 py-6"
-          >
+          <Pressable onPress={() => router.push('/routes')}>
+          <GlassSurface radius={24}>
+          <View className="px-4 py-6">
             <Text className="text-center font-extrabold text-ink">
               Get a real road route
             </Text>
             <Text className="mt-2 text-center text-sm text-muted">
               Find the best 5–20 km path on actual streets (Google Maps–style), then run it.
             </Text>
+          </View>
+          </GlassSurface>
           </Pressable>
         )}
       </View>

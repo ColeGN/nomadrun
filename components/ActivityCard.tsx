@@ -2,6 +2,7 @@ import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Avatar } from '@/components/Avatar';
 import { BadgePill } from '@/components/ui/BadgePill';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { formatDuration, formatPace, metersToKm, shortDate } from '@/lib/format';
 import type { FeedPost } from '@/types';
 
@@ -19,7 +20,8 @@ export function ActivityCard({ post, onLike, onShare, onComment }: Props) {
   };
 
   return (
-    <View className="rounded-3xl border border-border bg-surface p-4">
+    <GlassSurface radius={24}>
+    <View className="p-4">
       <Pressable onPress={openRunner} className="mb-3 flex-row items-center gap-3">
         <Avatar
           uri={post.profiles?.avatar_url}
@@ -65,6 +67,7 @@ export function ActivityCard({ post, onLike, onShare, onComment }: Props) {
         </Pressable>
       </View>
     </View>
+    </GlassSurface>
   );
 }
 
