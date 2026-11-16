@@ -52,10 +52,11 @@ export function BannerHero({
   const uploadedVideo = appearance === 'upload' && mediaKind === 'video' && mediaUri ? mediaUri : null;
   const uploadedImage = appearance === 'upload' && mediaKind !== 'video' && mediaUri ? mediaUri : null;
   const playsFilm = appearance === 'film' || Boolean(uploadedVideo);
-  const [reduced, setReduced] = useState(false);
+  const [reduced, setReduced] = useState<boolean | null>(null);
   const scale = useSharedValue(1.04);
+  const filmSource = playsFilm && reduced === false ? (uploadedVideo ?? BANNER_VIDEO) : null;
 
-  const player = useVideoPlayer(BANNER_VIDEO, (video) => {
+  const player = useVideoPlayer(filmSource, (video) => {
     video.loop = true;
     video.muted = true;
     video.audioMixingMode = 'mixWithOthers';
@@ -63,17 +64,12 @@ export function BannerHero({
   const { status } = useEvent(player, 'statusChange', { status: player.status });
 
   useEffect(() => {
-    void player.replaceAsync(uploadedVideo ?? BANNER_VIDEO);
-  }, [player, uploadedVideo]);
-
-  useEffect(() => {
-    if (!playsFilm) {
+    if (!filmSource || status === 'error') {
       player.pause();
       return;
     }
-    if (status !== 'error') player.play();
-    else player.pause();
-  }, [playsFilm, player, status]);
+    player.play();
+  }, [filmSource, player, status]);
 
   useEffect(() => {
     let alive = true;
@@ -88,7 +84,7 @@ export function BannerHero({
   }, []);
 
   useEffect(() => {
-    if (reduced) {
+    if (reduced !== false) {
       scale.value = 1;
       return;
     }
@@ -124,7 +120,7 @@ export function BannerHero({
             style={StyleSheet.absoluteFill}
             resizeMode="cover"
           />
-          {playsFilm && status !== 'error' ? (
+          {filmSource && status !== 'error' ? (
             <VideoView
               player={player}
               style={StyleSheet.absoluteFill}

@@ -29,7 +29,14 @@ export function FullRouteMapModal({
   const mapHeight = Math.max(360, height - insets.top - insets.bottom - 160);
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      animationType="slide"
+      transparent
+      presentationStyle="overFullScreen"
+      statusBarTranslucent
+      onRequestClose={onClose}
+    >
       <View className="flex-1" style={{ paddingTop: insets.top, paddingBottom: insets.bottom, backgroundColor: 'transparent' }}>
         <View className="flex-row items-center justify-between px-5 py-3">
           <View className="flex-1 pr-3">

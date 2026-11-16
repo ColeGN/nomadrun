@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Image, Pressable, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { router } from 'expo-router';
@@ -20,6 +20,9 @@ import { useAuthStore } from '@/stores/authStore';
 import type { BannerMediaKind, BannerStyle, ExperienceLevel, RunType } from '@/types';
 
 const BANNER_COLORS = ['#163024', '#1A2744', '#3B1D2A', '#123E3A', '#3A2A12', '#2A1840'];
+const MAX_BANNER_VIDEO_MS = 20_000;
+const MAX_BANNER_VIDEO_BYTES = 30 * 1024 * 1024;
+const MAX_BANNER_EDGE = 1920;
 const FILM_POSTER =
   'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?auto=format&fit=crop&w=1400&q=80';
 
@@ -75,11 +78,25 @@ export default function EditProfileScreen() {
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images', 'videos'],
       quality: 0.85,
-      videoMaxDuration: 20,
+      videoExportPreset: ImagePicker.VideoExportPreset.MediumQuality,
     });
     const asset = result.canceled ? null : result.assets[0];
     if (!asset?.uri) return;
     const kind: BannerMediaKind = asset.type === 'video' || asset.type === 'pairedVideo' ? 'video' : 'image';
+    if (kind === 'video') {
+      const tooLong = (asset.duration ?? 0) > MAX_BANNER_VIDEO_MS;
+      const edge = Math.max(asset.width, asset.height);
+      const tooHeavy =
+        (asset.fileSize ?? 0) > MAX_BANNER_VIDEO_BYTES ||
+        (Platform.OS !== 'ios' && edge > MAX_BANNER_EDGE);
+      if (tooLong || tooHeavy) {
+        Alert.alert(
+          tooLong ? 'Clip too long' : 'Video too large',
+          'Choose a clip that is 20 seconds or shorter and not a full-resolution video. It loops behind the whole app.',
+        );
+        return;
+      }
+    }
     setBannerUri(asset.uri);
     setBannerKind(kind);
     setBannerStyle('upload');
@@ -156,11 +173,12 @@ export default function EditProfileScreen() {
                 active={active}
                 style={{ flex: 1 }}
                 onPress={() => {
-                  if (style === 'upload') {
-                    void pickBanner();
+                  if (style !== 'upload') {
+                    setBannerStyle(style);
                     return;
                   }
-                  setBannerStyle(style);
+                  if (bannerUri) setBannerStyle('upload');
+                  void pickBanner();
                 }}
               />
             );
