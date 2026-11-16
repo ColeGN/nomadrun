@@ -184,14 +184,14 @@ function editView() {
       </form>
       <aside class="card preview">
         <p class="brand">Runner card</p>
-        <div class="shot" style="${
+        <div class="shot" data-preview="shot" style="${
           offer.imageUrl ? `background-image:url('${escapeHtml(offer.imageUrl)}')` : ""
         }">
-          <span>${escapeHtml(discountLabel(offer))}</span>
+          <span data-preview="badge">${escapeHtml(discountLabel(offer))}</span>
           <span>${escapeHtml(state.shop.name)}</span>
         </div>
-        <h3 style="margin-top:16px">${escapeHtml(offer.rewardTitle || "Your discount")}</h3>
-        <p class="meta">${escapeHtml(goalLabel(offer.goal))} · ${escapeHtml(state.shop.city)}</p>
+        <h3 data-preview="title" style="margin-top:16px">${escapeHtml(offer.rewardTitle || "Your discount")}</h3>
+        <p class="meta" data-preview="meta">${escapeHtml(goalLabel(offer.goal))} · ${escapeHtml(state.shop.city)}</p>
       </aside>
     </section>
   `;
@@ -244,13 +244,12 @@ function bind() {
 
   const form = document.querySelector("#offer-form");
   form?.addEventListener("input", () => {
-    draft = readDraft();
-    render();
-    restoreFocus();
+    draft = readDraft(false);
+    paintPreview();
   });
   form?.addEventListener("submit", (event) => {
     event.preventDefault();
-    const next = readDraft();
+    const next = readDraft(true);
     if (!next.title || !next.rewardTitle) return;
     if (editingId) {
       state.offers = state.offers.map((offer) =>
@@ -328,32 +327,44 @@ function bind() {
   });
 }
 
-function readDraft() {
-  const kind = value("kind") || "percent";
+function readDraft(trimText) {
+  const text = (id) => (trimText ? value(id) : field(id));
+  const kind = text("kind") || "percent";
   return {
-    title: value("title"),
-    rewardTitle: value("reward"),
-    description: value("description"),
+    title: text("title"),
+    rewardTitle: text("reward"),
+    description: text("description"),
     kind,
-    discount: kind === "free" ? null : Number(value("discount")) || 15,
-    goal: value("goal") || "5K",
-    days: Math.min(90, Math.max(1, Number(value("days")) || 14)),
-    imageUrl: value("image"),
+    discount: kind === "free" ? null : Number(text("discount")) || 15,
+    goal: text("goal") || "5K",
+    days: Math.min(90, Math.max(1, Number(text("days")) || 14)),
+    imageUrl: text("image"),
   };
 }
 
-function value(id) {
-  return document.querySelector(`#${id}`)?.value.trim() ?? "";
+function paintPreview() {
+  const offer = draft;
+  const badge = document.querySelector("[data-preview='badge']");
+  const title = document.querySelector("[data-preview='title']");
+  const meta = document.querySelector("[data-preview='meta']");
+  const shot = document.querySelector("[data-preview='shot']");
+  const discount = document.querySelector("#discount");
+  if (badge) badge.textContent = discountLabel(offer);
+  if (title) title.textContent = offer.rewardTitle || "Your discount";
+  if (meta) meta.textContent = `${goalLabel(offer.goal)} · ${state.shop.city}`;
+  if (shot instanceof HTMLElement) {
+    const image = offer.imageUrl.trim();
+    shot.style.backgroundImage = image ? `url("${image.replaceAll('"', "")}")` : "";
+  }
+  if (discount) discount.disabled = offer.kind === "free";
 }
 
-function restoreFocus() {
-  const active = document.activeElement?.id;
-  if (!active) return;
-  const next = document.querySelector(`#${active}`);
-  if (!next) return;
-  const pos = next.value?.length ?? 0;
-  next.focus();
-  if (typeof next.setSelectionRange === "function") next.setSelectionRange(pos, pos);
+function field(id) {
+  return document.querySelector(`#${id}`)?.value ?? "";
+}
+
+function value(id) {
+  return field(id).trim();
 }
 
 function escapeHtml(value) {
