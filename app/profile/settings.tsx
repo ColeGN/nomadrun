@@ -187,6 +187,25 @@ export default function SettingsScreen() {
         </View>
       </Section>
 
+      <Section title="Data we use">
+        <GlassSurface radius={16}>
+          <View className="gap-3 px-4 py-4">
+            <Text className="text-sm leading-5 text-ink">
+              Account name and email are stored with Clerk so you can sign in.
+            </Text>
+            <Text className="text-sm leading-5 text-ink">
+              Location is used only while a run is in progress, including if the screen locks, so distance and route can be recorded.
+            </Text>
+            <Text className="text-sm leading-5 text-ink">
+              Photos you pick are used for your profile picture and banner.
+            </Text>
+            <Text className="text-sm leading-5 text-ink">
+              Apple Health is read for steps and walking or running distance. NomadRun does not write health data.
+            </Text>
+          </View>
+        </GlassSurface>
+      </Section>
+
       <Section title="Account">
         <View className="gap-3">
           <PrimaryButton

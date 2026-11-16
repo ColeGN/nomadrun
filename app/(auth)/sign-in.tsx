@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useAuth } from '@clerk/expo';
+import { useSignInWithApple } from '@clerk/expo/apple';
 import { useHostedAuth } from '@clerk/expo/hosted-auth';
+import * as AppleAuthentication from 'expo-apple-authentication';
 import { Redirect, router } from 'expo-router';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { colors } from '@/constants/theme';
@@ -50,9 +52,10 @@ export default function SignInScreen() {
       <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: 'center', gap: 12 }}>
         <Text style={{ color: colors.ink, fontSize: 32, fontWeight: '900' }}>Sign in</Text>
         <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 22, marginBottom: 12 }}>
-          Continue with Google or an email code via Clerk. Enable those methods in the Clerk Dashboard.
+          Continue with Apple, Google, or an email code. Enable those methods in the Clerk Dashboard.
         </Text>
 
+        {Platform.OS === 'ios' ? <AppleSignInButton /> : null}
         <PrimaryButton label="Sign in" onPress={() => openAuth('sign-in')} loading={loading} />
         <PrimaryButton
           label="Create account"
@@ -66,5 +69,37 @@ export default function SignInScreen() {
         ) : null}
       </View>
     </SafeAreaView>
+  );
+}
+
+function AppleSignInButton() {
+  const { startAppleAuthenticationFlow } = useSignInWithApple();
+  const [error, setError] = useState<string | null>(null);
+
+  const onPress = async () => {
+    try {
+      setError(null);
+      const { createdSessionId, setActive } = await startAppleAuthenticationFlow();
+      if (createdSessionId && setActive) {
+        await setActive({ session: createdSessionId });
+      }
+    } catch (e) {
+      const code = typeof e === 'object' && e && 'code' in e ? String(e.code) : '';
+      if (code === 'ERR_REQUEST_CANCELED' || code === 'ERR_CANCELED') return;
+      setError(e instanceof Error ? e.message : 'Apple sign-in failed');
+    }
+  };
+
+  return (
+    <View style={{ gap: 8 }}>
+      <AppleAuthentication.AppleAuthenticationButton
+        buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
+        buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
+        cornerRadius={28}
+        style={{ width: '100%', height: 52 }}
+        onPress={onPress}
+      />
+      {error ? <Text style={{ color: colors.danger, fontSize: 14 }}>{error}</Text> : null}
+    </View>
   );
 }

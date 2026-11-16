@@ -25,7 +25,7 @@ const bannerTheme = {
 
 if (!publishableKey) {
   throw new Error(
-    'Missing EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY. Copy .env.example to .env, paste your pk_test_ key from https://dashboard.clerk.com/~/api-keys, then restart Expo.',
+    'Missing EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY. Add it to .env for local runs. App Store builds need the production key in the EAS production environment.',
   );
 }
 
