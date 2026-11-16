@@ -4,6 +4,9 @@ import { router } from 'expo-router';
 import { FullRouteMapModal } from '@/components/FullRouteMapModal';
 import { RouteMap } from '@/components/RouteMap';
 import { Screen } from '@/components/Screen';
+import { BadgePill } from '@/components/ui/BadgePill';
+import { GlassChip } from '@/components/ui/GlassChip';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { colors } from '@/constants/theme';
 import { openRouteInGoogleMaps } from '@/lib/openMaps';
@@ -70,26 +73,12 @@ export default function ExploreRoutesScreen() {
         {DISTANCE_FILTERS_KM.map((km) => {
           const active = targetKm === km;
           return (
-            <Pressable
+            <GlassChip
               key={km}
+              label={`${km} km`}
+              active={active}
               onPress={() => setTargetKm(km)}
-              className="rounded-full px-3.5 py-2"
-              style={{
-                backgroundColor: active ? colors.primary : colors.surface2,
-                borderWidth: 1,
-                borderColor: active ? colors.primary : colors.border,
-              }}
-            >
-              <Text
-                style={{
-                  color: active ? colors.bg : colors.ink,
-                  fontWeight: '800',
-                  fontSize: 13,
-                }}
-              >
-                {km} km
-              </Text>
-            </Pressable>
+            />
           );
         })}
       </View>
@@ -153,7 +142,9 @@ export default function ExploreRoutesScreen() {
             </View>
           </View>
 
-          <View className="mt-4 rounded-3xl border border-border bg-surface p-4">
+          <View className="mt-4">
+          <GlassSurface radius={24}>
+          <View className="p-4">
             <Text className="text-xs font-bold uppercase tracking-widest text-primary">
               Best match
             </Text>
@@ -169,18 +160,17 @@ export default function ExploreRoutesScreen() {
               ))}
             </View>
           </View>
+          </GlassSurface>
+          </View>
 
           {selected.steps && selected.steps.length > 0 ? (
             <View className="mt-6">
               <Text className="mb-3 text-lg font-extrabold text-ink">Directions</Text>
-              <View className="overflow-hidden rounded-3xl border border-border bg-surface">
+              <GlassSurface radius={24}>
                 {selected.steps.slice(0, 10).map((step, i) => (
                   <View
                     key={`${step.instruction}-${i}`}
-                    className="flex-row gap-3 border-b border-border px-4 py-3"
-                    style={{
-                      borderBottomWidth: i === Math.min(9, selected.steps!.length - 1) ? 0 : 1,
-                    }}
+                    className="flex-row gap-3 px-4 py-3"
                   >
                     <Text className="w-6 font-black text-primary">{i + 1}</Text>
                     <View className="flex-1">
@@ -194,7 +184,7 @@ export default function ExploreRoutesScreen() {
                     </View>
                   </View>
                 ))}
-              </View>
+              </GlassSurface>
             </View>
           ) : null}
 
@@ -223,15 +213,9 @@ export default function ExploreRoutesScreen() {
                 {[best!, ...alternatives].map((route) => {
                   const active = route.id === selected.id;
                   return (
-                    <Pressable
-                      key={route.id}
-                      onPress={() => setSelectedId(route.id)}
-                      className="rounded-2xl border px-4 py-3"
-                      style={{
-                        borderColor: active ? colors.primary : colors.border,
-                        backgroundColor: active ? `${colors.primary}14` : colors.surface,
-                      }}
-                    >
+                    <Pressable key={route.id} onPress={() => setSelectedId(route.id)}>
+                    <GlassSurface radius={16} wash={active ? 'rgba(124,255,79,0.18)' : undefined}>
+                    <View className="px-4 py-3">
                       <View className="flex-row items-center justify-between">
                         <Text className="flex-1 font-extrabold text-ink">{route.title}</Text>
                         <Text className="font-black text-primary">
@@ -241,6 +225,8 @@ export default function ExploreRoutesScreen() {
                       <Text className="mt-1 text-xs text-muted">
                         {route.tags.join(' · ')}
                       </Text>
+                    </View>
+                    </GlassSurface>
                     </Pressable>
                   );
                 })}
@@ -251,7 +237,9 @@ export default function ExploreRoutesScreen() {
       ) : null}
 
       {!selected && !loading ? (
-        <View className="mt-10 rounded-3xl border border-dashed border-border bg-surface px-5 py-8">
+        <View className="mt-10">
+        <GlassSurface radius={24}>
+        <View className="px-5 py-8">
           <Text className="text-center text-base font-extrabold text-ink">
             Example: best 20 km around you
           </Text>
@@ -260,22 +248,13 @@ export default function ExploreRoutesScreen() {
             then pick the path closest to your target distance — then draw it on the map.
           </Text>
         </View>
+        </GlassSurface>
+        </View>
       ) : null}
     </Screen>
   );
 }
 
 function Chip({ label }: { label: string }) {
-  return (
-    <View
-      className="rounded-full px-2.5 py-1"
-      style={{
-        backgroundColor: `${colors.secondary}22`,
-        borderWidth: 1,
-        borderColor: colors.secondary,
-      }}
-    >
-      <Text style={{ color: colors.secondary, fontWeight: '700', fontSize: 11 }}>{label}</Text>
-    </View>
-  );
+  return <BadgePill label={label} tone="secondary" />;
 }

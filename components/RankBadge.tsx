@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { BlurView } from 'expo-blur';
 import { colors } from '@/constants/theme';
 import { RANK_TIERS, rankFromXp, type RankId, type RankTier } from '@/lib/ranks';
 
@@ -8,9 +9,11 @@ type Props = {
   rankId?: RankId | string;
   size?: 'sm' | 'md' | 'lg';
   locked?: boolean;
+  /** Translucent disc so the badge takes on the color behind it. */
+  glass?: boolean;
 };
 
-export function RankBadge({ rank, xp, rankId, size = 'md', locked }: Props) {
+export function RankBadge({ rank, xp, rankId, size = 'md', locked, glass = true }: Props) {
   const tier =
     rank ??
     (rankId ? RANK_TIERS.find((t) => t.id === rankId) : undefined) ??
@@ -29,18 +32,26 @@ export function RankBadge({ rank, xp, rankId, size = 'md', locked }: Props) {
           width: dim,
           height: dim,
           borderRadius: dim / 2,
-          backgroundColor: muted ? colors.surface2 : tier.glow,
-          borderWidth: 2,
-          borderColor: muted ? colors.border : tier.accent,
+          overflow: 'hidden',
+          backgroundColor: glass ? 'transparent' : muted ? colors.surface2 : tier.glow,
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
+        {glass ? (
+          <BlurView
+            intensity={36}
+            tint="systemThinMaterialDark"
+            blurMethod="dimezisBlurView"
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
         <Text
           style={{
             color: muted ? colors.muted : tier.accent,
             fontSize: markSize,
             fontWeight: '900',
+            zIndex: 1,
           }}
         >
           {tier.mark}

@@ -1,11 +1,22 @@
 import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import MapView, { Marker, Polyline, type Region } from 'react-native-maps';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { colors } from '@/constants/theme';
 import { decodePolyline } from '@/lib/geo';
 import type { GpsPoint } from '@/types';
 
 type LatLng = { latitude: number; longitude: number };
+
+export type RouteMapEdgePadding = { top: number; right: number; bottom: number; left: number };
+
+/** Default camera inset so start/end pins sit just inside the map edges. */
+export const DEFAULT_ROUTE_EDGE_PADDING: RouteMapEdgePadding = {
+  top: 36,
+  right: 36,
+  bottom: 36,
+  left: 36,
+};
 
 type Props = {
   points?: GpsPoint[];
@@ -16,6 +27,11 @@ type Props = {
   interactive?: boolean;
   showUserLocation?: boolean;
   fitKey?: string | number;
+  /**
+   * Insets for `fitToCoordinates`. Omit for the 36px default.
+   * Pass `null` to wait until overlay chrome has been measured.
+   */
+  edgePadding?: RouteMapEdgePadding | null;
 };
 
 function regionFor(coords: LatLng[]): Region {
@@ -45,9 +61,15 @@ export function RouteMap({
   interactive = false,
   showUserLocation = false,
   fitKey,
+  edgePadding,
 }: Props) {
   const mapRef = useRef<MapView | null>(null);
-  const didFitPlanned = useRef<string | number | null>(null);
+  const didFitPlanned = useRef<string | null>(null);
+  const paddingPending = edgePadding === null;
+  const padTop = edgePadding == null ? DEFAULT_ROUTE_EDGE_PADDING.top : edgePadding.top;
+  const padRight = edgePadding == null ? DEFAULT_ROUTE_EDGE_PADDING.right : edgePadding.right;
+  const padBottom = edgePadding == null ? DEFAULT_ROUTE_EDGE_PADDING.bottom : edgePadding.bottom;
+  const padLeft = edgePadding == null ? DEFAULT_ROUTE_EDGE_PADDING.left : edgePadding.left;
 
   const trackCoords =
     points && points.length
@@ -61,27 +83,28 @@ export function RouteMap({
   const fitCoords = hasPlanned ? planned : trackCoords;
 
   useEffect(() => {
-    if (!fitCoords.length || !mapRef.current) return;
-    // When a planned route is shown, fit once per fitKey — not on every GPS tick.
+    if (paddingPending || !fitCoords.length || !mapRef.current) return;
+    // When a planned route is shown, fit once per fitKey and padding — not on every GPS tick.
+    const fitToken = `${fitKey ?? 'planned'}:${padTop}:${padRight}:${padBottom}:${padLeft}`;
     if (hasPlanned) {
-      if (didFitPlanned.current === fitKey) return;
-      didFitPlanned.current = fitKey ?? 'planned';
+      if (didFitPlanned.current === fitToken) return;
+      didFitPlanned.current = fitToken;
     }
     mapRef.current.fitToCoordinates(fitCoords, {
-      edgePadding: { top: 36, right: 36, bottom: 36, left: 36 },
+      edgePadding: { top: padTop, right: padRight, bottom: padBottom, left: padLeft },
       animated: true,
     });
-  }, [fitKey, hasPlanned, fitCoords.length]);
+  }, [paddingPending, fitKey, hasPlanned, fitCoords.length, padTop, padRight, padBottom, padLeft]);
 
   if (!fitCoords.length) {
-    return <View className="rounded-2xl bg-surface-2" style={{ height }} />;
+    return <GlassSurface radius={16} style={{ height }}><View style={{ height }} /></GlassSurface>;
   }
 
   const start = planned[0] ?? trackCoords[0];
   const end = planned[planned.length - 1] ?? trackCoords[trackCoords.length - 1];
 
   return (
-    <View className="overflow-hidden rounded-2xl border border-border" style={{ height }}>
+    <View className="overflow-hidden rounded-2xl" style={{ height }}>
       <MapView
         ref={mapRef}
         style={StyleSheet.absoluteFill}

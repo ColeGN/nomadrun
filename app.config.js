@@ -15,7 +15,8 @@ const config = {
       NSLocationWhenInUseUsageDescription:
         'NomadRun needs your location to track running distance, pace, and route during your run.',
       NSLocationAlwaysAndWhenInUseUsageDescription:
-        'NomadRun needs background location so GPS tracking continues when the screen is locked.',
+        'NomadRun uses your location in the background only while a run is in progress, so distance and route keep recording if the screen locks.',
+      ITSAppUsesNonExemptEncryption: false,
       UIBackgroundModes: ['location'],
       LSApplicationQueriesSchemes: ['comgooglemaps', 'googlechromes'],
     },
@@ -46,6 +47,7 @@ const config = {
     'expo-secure-store',
     'expo-web-browser',
     'expo-dev-client',
+    'expo-apple-authentication',
     '@clerk/expo',
     '@clerk/expo-native-components',
     [
@@ -61,16 +63,20 @@ const config = {
       'expo-image-picker',
       {
         photosPermission:
-          'Allow NomadRun to set your profile picture and attach photos to run posts.',
+          'Allow NomadRun to choose a profile photo and a banner from your library.',
       },
     ],
     [
       '@appeeky/expo-healthkit',
       {
         healthSharePermission:
-          'Allow NomadRun to read your steps and walking/running distance for challenges.',
-        healthUpdatePermission: 'Allow NomadRun to save workout data to Apple Health.',
+          'Allow NomadRun to read your steps and walking or running distance for challenges.',
+        healthUpdatePermission: false,
         isBackgroundDeliveryEnabled: false,
+        healthConnectPermissions: [
+          'android.permission.health.READ_STEPS',
+          'android.permission.health.READ_DISTANCE',
+        ],
       },
     ],
   ],

@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react';
 import { Alert, Image, Text, View } from 'react-native';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { BadgePill } from '@/components/ui/BadgePill';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { ProgressRing } from '@/components/ui/ProgressRing';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Screen } from '@/components/Screen';
-import { colors } from '@/constants/theme';
 import { metersToKm, shortDate } from '@/lib/format';
 import { isHealthBackedChallenge, requestHealthPermissions } from '@/lib/health';
 import { getJoinedProgress, useChallengeStore } from '@/stores/challengeStore';
@@ -94,28 +95,20 @@ export default function ChallengeDetailScreen() {
 
   return (
     <Screen>
-      <View className="overflow-hidden rounded-3xl border border-border">
+      <GlassSurface radius={24}>
         <View style={{ height: 220, position: 'relative' }}>
           <Image
             source={{ uri: challenge.partner_image_url || FALLBACK }}
             style={{ width: '100%', height: '100%' }}
           />
-          <View
-            className="absolute left-3 top-3 rounded-full px-3 py-1.5"
-            style={{ backgroundColor: colors.secondary }}
-          >
-            <Text style={{ color: colors.bg, fontWeight: '900', fontSize: 14 }}>{badge}</Text>
+          <View className="absolute left-3 top-3">
+            <BadgePill label={badge} tone="secondary" />
           </View>
-          <View
-            className="absolute bottom-3 right-3 rounded-full px-3 py-1.5"
-            style={{ backgroundColor: 'rgba(11,11,15,0.72)' }}
-          >
-            <Text style={{ color: colors.ink, fontWeight: '700', fontSize: 11 }}>
-              {challenge.partner_name}
-            </Text>
+          <View className="absolute bottom-3 right-3">
+            <BadgePill label={challenge.partner_name} tone="muted" />
           </View>
         </View>
-        <View className="bg-surface px-4 py-4">
+        <View className="px-4 py-4">
           <Text className="text-2xl font-black text-ink">{challenge.reward_title}</Text>
           <Text className="mt-1 text-sm text-muted">{challenge.title}</Text>
           <Text className="mt-3 text-sm leading-5 text-ink">
@@ -125,9 +118,11 @@ export default function ChallengeDetailScreen() {
             +{challenge.xp_reward || 100} XP when you finish
           </Text>
         </View>
-      </View>
+      </GlassSurface>
 
-      <View className="mt-6 flex-row items-center gap-4 rounded-3xl border border-border bg-surface p-4">
+      <View className="mt-6">
+      <GlassSurface radius={24}>
+      <View className="flex-row items-center gap-4 p-4">
         <ProgressRing
           progress={progress?.ratio ?? 0}
           label={`${Math.round((progress?.ratio ?? 0) * 100)}%`}
@@ -138,8 +133,12 @@ export default function ChallengeDetailScreen() {
           <Text className="mt-1 text-sm text-muted">Ends {shortDate(challenge.end_date)}</Text>
         </View>
       </View>
+      </GlassSurface>
+      </View>
 
-      <View className="mt-6 rounded-3xl border border-border bg-surface p-4">
+      <View className="mt-6">
+      <GlassSurface radius={24}>
+      <View className="p-4">
         <Text className="font-extrabold text-ink">How to unlock</Text>
         <Text className="mt-2 text-sm leading-5 text-muted">
           {challenge.description}
@@ -148,6 +147,8 @@ export default function ChallengeDetailScreen() {
             ? 'Progress starts at 0 when you join. Health steps/km after join count.'
             : 'Finish the GPS run goal in NomadRun to unlock the shop QR.'}
         </Text>
+      </View>
+      </GlassSurface>
       </View>
 
       {note ? <Text className="mt-4 text-sm text-secondary">{note}</Text> : null}

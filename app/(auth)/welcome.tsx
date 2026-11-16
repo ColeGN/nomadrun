@@ -22,8 +22,8 @@ export default function WelcomeScreen() {
       </View>
 
       <Text className="mt-8 text-xs leading-5 text-muted">
-        Sign in with Google or an email code. Location tracks GPS runs; Health
-        permissions power step and distance challenges after you join.
+        Sign in with Apple, Google, or an email code. Location is requested when you
+        start a run. Health access reads steps and distance for challenges.
       </Text>
     </Screen>
   );

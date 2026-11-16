@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { RankBadge } from '@/components/RankBadge';
-import { colors } from '@/constants/theme';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { nextRank, progressToNextRank, rankFromXp } from '@/lib/ranks';
 
 type Props = {
@@ -14,13 +14,8 @@ export function RankCard({ xp, streak = 0 }: Props) {
   const progress = progressToNextRank(xp);
 
   return (
-    <View
-      className="overflow-hidden rounded-3xl border p-4"
-      style={{
-        borderColor: rank.accent,
-        backgroundColor: colors.surface,
-      }}
-    >
+    <GlassSurface radius={24}>
+    <View className="overflow-hidden p-4">
       <View
         pointerEvents="none"
         style={{
@@ -57,7 +52,10 @@ export function RankCard({ xp, streak = 0 }: Props) {
             {next ? `${xp} / ${next.minXp}` : 'Legend'}
           </Text>
         </View>
-        <View className="h-2.5 overflow-hidden rounded-full" style={{ backgroundColor: colors.surface2 }}>
+        <View
+          className="h-2.5 overflow-hidden rounded-full"
+          style={{ backgroundColor: 'rgba(255,255,255,0.18)' }}
+        >
           <View
             style={{
               width: `${Math.round(progress * 100)}%`,
@@ -69,5 +67,6 @@ export function RankCard({ xp, streak = 0 }: Props) {
         </View>
       </View>
     </View>
+    </GlassSurface>
   );
 }

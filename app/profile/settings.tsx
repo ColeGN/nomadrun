@@ -4,6 +4,7 @@ import { useClerk, useUser } from '@clerk/expo';
 import { useHostedAuth } from '@clerk/expo/hosted-auth';
 import { router } from 'expo-router';
 import { Screen } from '@/components/Screen';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { colors } from '@/constants/theme';
 import { useAuthStore } from '@/stores/authStore';
@@ -147,7 +148,8 @@ export default function SettingsScreen() {
       <Text className="mt-2 text-muted">Privacy, posts, and account basics.</Text>
 
       <Section title="Privacy">
-        <View className="flex-row items-center justify-between rounded-2xl border border-border bg-surface px-4 py-4">
+        <GlassSurface radius={16}>
+        <View className="flex-row items-center justify-between px-4 py-4">
           <View className="flex-1 pr-3">
             <Text className="font-extrabold text-ink">Private account</Text>
             <Text className="mt-1 text-xs text-muted">
@@ -161,6 +163,7 @@ export default function SettingsScreen() {
             thumbColor={colors.ink}
           />
         </View>
+        </GlassSurface>
       </Section>
 
       <Section title="Default post audience">
@@ -171,21 +174,36 @@ export default function SettingsScreen() {
           {VISIBILITY.map((opt) => {
             const active = visibility === opt.value;
             return (
-              <Pressable
-                key={opt.value}
-                onPress={() => void savePrivacy(isPrivate, opt.value)}
-                className="rounded-2xl border px-4 py-3"
-                style={{
-                  borderColor: active ? colors.primary : colors.border,
-                  backgroundColor: active ? `${colors.primary}14` : colors.surface,
-                }}
-              >
+              <Pressable key={opt.value} onPress={() => void savePrivacy(isPrivate, opt.value)}>
+              <GlassSurface radius={16} wash={active ? 'rgba(124,255,79,0.18)' : undefined}>
+              <View className="px-4 py-3">
                 <Text className="font-extrabold text-ink">{opt.label}</Text>
                 <Text className="mt-0.5 text-xs text-muted">{opt.hint}</Text>
+              </View>
+              </GlassSurface>
               </Pressable>
             );
           })}
         </View>
+      </Section>
+
+      <Section title="Data we use">
+        <GlassSurface radius={16}>
+          <View className="gap-3 px-4 py-4">
+            <Text className="text-sm leading-5 text-ink">
+              Account name and email are stored with Clerk so you can sign in.
+            </Text>
+            <Text className="text-sm leading-5 text-ink">
+              Location is used only while a run is in progress, including if the screen locks, so distance and route can be recorded.
+            </Text>
+            <Text className="text-sm leading-5 text-ink">
+              Photos you pick are used for your profile picture and banner.
+            </Text>
+            <Text className="text-sm leading-5 text-ink">
+              Apple Health is read for steps and walking or running distance. NomadRun does not write health data.
+            </Text>
+          </View>
+        </GlassSurface>
       </Section>
 
       <Section title="Account">

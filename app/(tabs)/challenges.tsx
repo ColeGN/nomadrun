@@ -1,9 +1,10 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { ChallengeCard } from '@/components/ChallengeCard';
 import { ShopDealCard } from '@/components/ShopDealCard';
 import { Screen } from '@/components/Screen';
+import { GlassChip } from '@/components/ui/GlassChip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { shortDate } from '@/lib/format';
 import { getJoinedProgress, useChallengeStore } from '@/stores/challengeStore';
@@ -35,7 +36,7 @@ export default function ChallengesScreen() {
   const unlocked = rewards.filter((r) => !r.is_redeemed);
 
   return (
-    <Screen>
+    <Screen tabInset>
       <Text className="text-3xl font-black text-ink">Challenges</Text>
       <Text className="mt-2 text-muted">
         Each challenge is a shop deal — photo, discount badge, description. Finish it to unlock
@@ -44,26 +45,7 @@ export default function ChallengesScreen() {
 
       <View className="mt-5 flex-row flex-wrap gap-2">
         {FILTERS.map((f) => (
-          <Pressable
-            key={f}
-            onPress={() => setFilter(f)}
-            className="rounded-full px-3 py-2"
-            style={{
-              backgroundColor: filter === f ? '#7CFF4F' : '#15161C',
-              borderWidth: 1,
-              borderColor: '#2A2B36',
-            }}
-          >
-            <Text
-              style={{
-                color: filter === f ? '#0B0B0F' : '#F4F5F7',
-                fontWeight: '700',
-                fontSize: 12,
-              }}
-            >
-              {f}
-            </Text>
-          </Pressable>
+          <GlassChip key={f} label={f} active={filter === f} onPress={() => setFilter(f)} />
         ))}
       </View>
 

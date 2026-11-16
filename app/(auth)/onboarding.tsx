@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
-import * as Location from 'expo-location';
 import { router } from 'expo-router';
 import { ChipSelect } from '@/components/ui/ChipSelect';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { colors } from '@/constants/theme';
@@ -28,7 +28,6 @@ export default function OnboardingScreen() {
     String(profile?.preferred_distance_km ?? 5),
   );
   const [loading, setLoading] = useState(false);
-  const [permNote, setPermNote] = useState<string | null>(null);
 
   const finish = async () => {
     try {
@@ -42,14 +41,6 @@ export default function OnboardingScreen() {
         experience_level: experience,
         preferred_distance_km: Number(preferredDistance) || 5,
       });
-
-      const fg = await Location.requestForegroundPermissionsAsync();
-      if (fg.status !== 'granted') {
-        setPermNote('You can enable location later in Settings before starting a run.');
-      } else {
-        await Location.requestBackgroundPermissionsAsync();
-        setPermNote('Location ready — GPS will keep tracking with the screen locked.');
-      }
       router.replace('/(tabs)');
     } finally {
       setLoading(false);
@@ -99,7 +90,6 @@ export default function OnboardingScreen() {
       />
 
       <View className="mt-8 gap-3">
-        {permNote ? <Text className="text-sm text-secondary">{permNote}</Text> : null}
         <PrimaryButton label="Start running" onPress={finish} loading={loading} />
       </View>
     </Screen>
@@ -110,13 +100,15 @@ function Field(props: { label: string; value: string; onChangeText: (v: string) 
   return (
     <View>
       <Text className="mb-2 text-xs font-semibold uppercase text-muted">{props.label}</Text>
+      <GlassSurface radius={16}>
       <TextInput
         value={props.value}
         onChangeText={props.onChangeText}
         placeholderTextColor={colors.muted}
-        className="rounded-2xl border border-border bg-surface px-4 py-3 text-ink"
+        className="px-4 py-3 text-ink"
         style={{ color: colors.ink }}
       />
+      </GlassSurface>
     </View>
   );
 }

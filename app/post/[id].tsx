@@ -5,6 +5,7 @@ import { ActivityCard } from '@/components/ActivityCard';
 import { Avatar } from '@/components/Avatar';
 import { Screen } from '@/components/Screen';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { colors } from '@/constants/theme';
 import { shortDate } from '@/lib/format';
@@ -82,10 +83,8 @@ export default function PostDetailScreen() {
       ) : (
         <View className="gap-3">
           {comments.map((c) => (
-            <View
-              key={c.id}
-              className="rounded-2xl border border-border bg-surface px-3 py-3"
-            >
+            <GlassSurface key={c.id} radius={16}>
+            <View className="px-3 py-3">
               <Pressable
                 onPress={() => router.push(`/runner/${c.user_id}`)}
                 className="flex-row items-center gap-3"
@@ -98,21 +97,24 @@ export default function PostDetailScreen() {
               </Pressable>
               <Text className="mt-2 text-sm leading-5 text-ink">{c.body}</Text>
             </View>
+            </GlassSurface>
           ))}
         </View>
       )}
 
       <View className="mt-6 gap-3">
         <Text className="text-xs font-semibold uppercase text-muted">Add a comment</Text>
+        <GlassSurface radius={16}>
         <TextInput
           value={body}
           onChangeText={setBody}
           placeholder="Nice pace — keep it up!"
           placeholderTextColor={colors.muted}
           multiline
-          className="rounded-2xl border border-border bg-surface px-4 py-3 text-ink"
+          className="px-4 py-3 text-ink"
           style={{ color: colors.ink, minHeight: 88, textAlignVertical: 'top' }}
         />
+        </GlassSurface>
         <PrimaryButton
           label="Post comment"
           onPress={submit}

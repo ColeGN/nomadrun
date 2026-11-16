@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { Avatar } from '@/components/Avatar';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { colors } from '@/constants/theme';
 import type { FriendshipStatus, PublicRunner } from '@/types';
 
@@ -14,10 +15,9 @@ type Props = {
 
 export function RunnerRow({ runner, subtitle, trailing, onPress }: Props) {
   return (
-    <Pressable
-      onPress={onPress ?? (() => router.push(`/runner/${runner.id}`))}
-      className="flex-row items-center gap-3 rounded-2xl border border-border bg-surface px-3 py-3"
-    >
+    <Pressable onPress={onPress ?? (() => router.push(`/runner/${runner.id}`))}>
+    <GlassSurface radius={16}>
+    <View className="flex-row items-center gap-3 px-3 py-3">
       <Avatar uri={runner.avatar_url} name={runner.full_name} size={48} />
       <View className="flex-1">
         <Text className="font-extrabold text-ink">{runner.full_name}</Text>
@@ -27,6 +27,8 @@ export function RunnerRow({ runner, subtitle, trailing, onPress }: Props) {
         {subtitle ? <Text className="mt-1 text-xs text-secondary">{subtitle}</Text> : null}
       </View>
       {trailing}
+    </View>
+    </GlassSurface>
     </Pressable>
   );
 }
@@ -58,25 +60,32 @@ export function FollowButton({
 }) {
   const label = followButtonLabel({ following, isPrivate, status });
   const muted = label === 'Following' || label === 'Requested';
+  if (muted) {
+    return (
+      <Pressable onPress={onPress}>
+        <GlassSurface radius={999}>
+          <Text
+            style={{
+              color: colors.ink,
+              fontWeight: '800',
+              fontSize: 12,
+              paddingHorizontal: 12,
+              paddingVertical: 8,
+            }}
+          >
+            {label}
+          </Text>
+        </GlassSurface>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       onPress={onPress}
       className="rounded-full px-3 py-2"
-      style={{
-        backgroundColor: muted ? colors.surface2 : colors.primary,
-        borderWidth: 1,
-        borderColor: muted ? colors.border : colors.primary,
-      }}
+      style={{ backgroundColor: colors.primary }}
     >
-      <Text
-        style={{
-          color: muted ? colors.ink : colors.bg,
-          fontWeight: '800',
-          fontSize: 12,
-        }}
-      >
-        {label}
-      </Text>
+      <Text style={{ color: colors.bg, fontWeight: '800', fontSize: 12 }}>{label}</Text>
     </Pressable>
   );
 }

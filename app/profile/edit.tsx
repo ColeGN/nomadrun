@@ -1,10 +1,13 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, Text, TextInput, View } from 'react-native';
+import { Alert, Image, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { useVideoPlayer, VideoView } from 'expo-video';
 import { router } from 'expo-router';
 import { Avatar } from '@/components/Avatar';
 import { Screen } from '@/components/Screen';
 import { ChipSelect } from '@/components/ui/ChipSelect';
+import { GlassChip } from '@/components/ui/GlassChip';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { colors } from '@/constants/theme';
 import {
@@ -14,7 +17,14 @@ import {
   RUN_TYPE_OPTIONS,
 } from '@/lib/profileOptions';
 import { useAuthStore } from '@/stores/authStore';
-import type { ExperienceLevel, RunType } from '@/types';
+import type { BannerMediaKind, BannerStyle, ExperienceLevel, RunType } from '@/types';
+
+const BANNER_COLORS = ['#163024', '#1A2744', '#3B1D2A', '#123E3A', '#3A2A12', '#2A1840'];
+const MAX_BANNER_VIDEO_MS = 20_000;
+const MAX_BANNER_VIDEO_BYTES = 30 * 1024 * 1024;
+const MAX_BANNER_EDGE = 1920;
+const FILM_POSTER =
+  'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?auto=format&fit=crop&w=1400&q=80';
 
 export default function EditProfileScreen() {
   const profile = useAuthStore((s) => s.profile);
@@ -34,6 +44,12 @@ export default function EditProfileScreen() {
     String(profile?.preferred_distance_km ?? 5),
   );
   const [weeklyGoal, setWeeklyGoal] = useState(String(profile?.weekly_goal_km ?? 25));
+  const [bannerStyle, setBannerStyle] = useState<BannerStyle>(profile?.banner_style ?? 'film');
+  const [bannerColor, setBannerColor] = useState(profile?.banner_color ?? BANNER_COLORS[0]);
+  const [bannerUri, setBannerUri] = useState(profile?.banner_media_uri ?? null);
+  const [bannerKind, setBannerKind] = useState<BannerMediaKind | null>(
+    profile?.banner_media_kind ?? null,
+  );
   const [saving, setSaving] = useState(false);
 
   const pickAvatar = async () => {
@@ -51,6 +67,39 @@ export default function EditProfileScreen() {
     if (!result.canceled && result.assets[0]?.uri) {
       setAvatarUrl(result.assets[0].uri);
     }
+  };
+
+  const pickBanner = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Photos needed', 'Allow photo access to set your banner.');
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images', 'videos'],
+      quality: 0.85,
+      videoExportPreset: ImagePicker.VideoExportPreset.MediumQuality,
+    });
+    const asset = result.canceled ? null : result.assets[0];
+    if (!asset?.uri) return;
+    const kind: BannerMediaKind = asset.type === 'video' || asset.type === 'pairedVideo' ? 'video' : 'image';
+    if (kind === 'video') {
+      const tooLong = (asset.duration ?? 0) > MAX_BANNER_VIDEO_MS;
+      const edge = Math.max(asset.width, asset.height);
+      const tooHeavy =
+        (asset.fileSize ?? 0) > MAX_BANNER_VIDEO_BYTES ||
+        (Platform.OS !== 'ios' && edge > MAX_BANNER_EDGE);
+      if (tooLong || tooHeavy) {
+        Alert.alert(
+          tooLong ? 'Clip too long' : 'Video too large',
+          'Choose a clip that is 20 seconds or shorter and not a full-resolution video. It loops behind the whole app.',
+        );
+        return;
+      }
+    }
+    setBannerUri(asset.uri);
+    setBannerKind(kind);
+    setBannerStyle('upload');
   };
 
   const save = async () => {
@@ -75,6 +124,10 @@ export default function EditProfileScreen() {
         experience_level: experience,
         preferred_distance_km: Number(preferredDistance) || 5,
         weekly_goal_km: Number(weeklyGoal) || 25,
+        banner_style: bannerStyle,
+        banner_color: bannerColor,
+        banner_media_uri: bannerUri,
+        banner_media_kind: bannerKind,
       });
       router.back();
     } finally {
@@ -96,6 +149,69 @@ export default function EditProfileScreen() {
           Change photo
         </Text>
       </View>
+
+      <Section title="Banner">
+        <BannerPreview
+          style={bannerStyle}
+          color={bannerColor}
+          uri={bannerUri}
+          kind={bannerKind}
+        />
+        <View className="mt-3 flex-row gap-2">
+          {(
+            [
+              ['film', 'Film'],
+              ['dark', 'Dark'],
+              ['upload', 'Mine'],
+            ] as const
+          ).map(([style, label]) => {
+            const active = bannerStyle === style;
+            return (
+              <GlassChip
+                key={style}
+                label={label}
+                active={active}
+                style={{ flex: 1 }}
+                onPress={() => {
+                  if (style !== 'upload') {
+                    setBannerStyle(style);
+                    return;
+                  }
+                  if (bannerUri) setBannerStyle('upload');
+                  void pickBanner();
+                }}
+              />
+            );
+          })}
+        </View>
+        <Text className="mb-2 mt-4 text-xs font-semibold uppercase text-muted">Color</Text>
+        <View className="flex-row gap-2">
+          {BANNER_COLORS.map((hex) => {
+            const active = bannerStyle === 'color' && bannerColor === hex;
+            return (
+              <Pressable
+                key={hex}
+                onPress={() => {
+                  setBannerColor(hex);
+                  setBannerStyle('color');
+                }}
+                accessibilityLabel={`Banner color ${hex}`}
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  backgroundColor: hex,
+                  borderWidth: 2,
+                  borderColor: active ? colors.ink : colors.border,
+                }}
+              />
+            );
+          })}
+        </View>
+        <Text className="mt-3 text-xs text-muted">
+          Film is the default clip. Dark and a color replace it. Mine uses a photo or video from your library.
+        </Text>
+      </Section>
 
       <Section title="About you">
         <Field label="Display name" value={fullName} onChangeText={setFullName} />
@@ -175,6 +291,53 @@ export default function EditProfileScreen() {
   );
 }
 
+function BannerPreview({
+  style,
+  color,
+  uri,
+  kind,
+}: {
+  style: BannerStyle;
+  color: string;
+  uri: string | null;
+  kind: BannerMediaKind | null;
+}) {
+  return (
+    <View className="overflow-hidden rounded-3xl" style={{ height: 168, backgroundColor: colors.bg }}>
+      {style === 'dark' || style === 'color' ? (
+        <View style={{ flex: 1, backgroundColor: style === 'dark' ? colors.bg : color }} />
+      ) : style === 'upload' && kind === 'video' && uri ? (
+        <BannerVideo key={uri} uri={uri} />
+      ) : (
+        <Image
+          source={{ uri: style === 'upload' && uri ? uri : FILM_POSTER }}
+          style={{ width: '100%', height: '100%' }}
+          resizeMode="cover"
+        />
+      )}
+    </View>
+  );
+}
+
+function BannerVideo({ uri }: { uri: string }) {
+  const player = useVideoPlayer(uri, (video) => {
+    video.loop = true;
+    video.muted = true;
+    video.audioMixingMode = 'mixWithOthers';
+    video.play();
+  });
+
+  return (
+    <VideoView
+      player={player}
+      style={{ width: '100%', height: '100%' }}
+      contentFit="cover"
+      nativeControls={false}
+      fullscreenOptions={{ enable: false }}
+    />
+  );
+}
+
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <View className="mt-8">
@@ -196,6 +359,7 @@ function Field(props: {
   return (
     <View className="mb-3">
       <Text className="mb-2 text-xs font-semibold uppercase text-muted">{props.label}</Text>
+      <GlassSurface radius={16}>
       <TextInput
         value={props.value}
         onChangeText={props.onChangeText}
@@ -204,13 +368,14 @@ function Field(props: {
         multiline={props.multiline}
         autoCapitalize={props.autoCapitalize ?? 'sentences'}
         keyboardType={props.keyboardType ?? 'default'}
-        className="rounded-2xl border border-border bg-surface px-4 py-3 text-ink"
+        className="px-4 py-3 text-ink"
         style={{
           color: colors.ink,
           minHeight: props.multiline ? 96 : undefined,
           textAlignVertical: props.multiline ? 'top' : 'center',
         }}
       />
+      </GlassSurface>
     </View>
   );
 }

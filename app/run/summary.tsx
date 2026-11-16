@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { RouteMap } from '@/components/RouteMap';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { RunStatCard } from '@/components/ui/RunStatCard';
+import { GlassChip } from '@/components/ui/GlassChip';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { Screen } from '@/components/Screen';
 import { colors } from '@/constants/theme';
 import { formatDuration, formatPace, metersToKm } from '@/lib/format';
@@ -79,40 +81,28 @@ export default function RunSummaryScreen() {
       )}
 
       <Text className="mb-2 mt-6 text-xs font-semibold uppercase text-muted">Caption</Text>
+      <GlassSurface radius={16}>
       <TextInput
         value={caption}
         onChangeText={setCaption}
         placeholder="How did it feel?"
         placeholderTextColor={colors.muted}
-        className="rounded-2xl border border-border bg-surface px-4 py-3 text-ink"
+        className="px-4 py-3 text-ink"
         style={{ color: colors.ink }}
       />
+      </GlassSurface>
 
       <Text className="mb-2 mt-6 text-xs font-semibold uppercase text-muted">Who can see this</Text>
       <View className="flex-row flex-wrap gap-2">
         {VISIBILITY.map((opt) => {
           const active = visibility === opt.value;
           return (
-            <Pressable
+            <GlassChip
               key={opt.value}
+              label={opt.label}
+              active={active}
               onPress={() => setVisibility(opt.value)}
-              className="rounded-full px-3.5 py-2"
-              style={{
-                backgroundColor: active ? colors.primary : colors.surface2,
-                borderWidth: 1,
-                borderColor: active ? colors.primary : colors.border,
-              }}
-            >
-              <Text
-                style={{
-                  color: active ? colors.bg : colors.ink,
-                  fontWeight: '800',
-                  fontSize: 13,
-                }}
-              >
-                {opt.label}
-              </Text>
-            </Pressable>
+            />
           );
         })}
       </View>

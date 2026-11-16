@@ -1,7 +1,7 @@
 import { Modal, Pressable, Text, View } from 'react-native';
 import { RankBadge } from '@/components/RankBadge';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
-import { colors } from '@/constants/theme';
 import { RANK_TIERS } from '@/lib/ranks';
 
 type Props = {
@@ -26,14 +26,9 @@ export function RankUpModal({ visible, rankId, title, onClose }: Props) {
           padding: 24,
         }}
       >
-        <Pressable
-          onPress={(e) => e.stopPropagation()}
-          className="w-full items-center rounded-3xl border px-6 py-8"
-          style={{
-            backgroundColor: colors.surface,
-            borderColor: tier.accent,
-          }}
-        >
+        <Pressable onPress={(e) => e.stopPropagation()} className="w-full">
+        <GlassSurface radius={24}>
+        <View className="items-center px-6 py-8">
           <View
             style={{
               position: 'absolute',
@@ -61,6 +56,8 @@ export function RankUpModal({ visible, rankId, title, onClose }: Props) {
           <View className="mt-6 w-full">
             <PrimaryButton label="Let’s go" onPress={onClose} />
           </View>
+        </View>
+        </GlassSurface>
         </Pressable>
       </Pressable>
     </Modal>

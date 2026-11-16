@@ -3,11 +3,13 @@ import { tokenCache } from '@clerk/expo/token-cache';
 import '@/lib/locationTask';
 import '../global.css';
 
-import { Stack, useRouter, useSegments } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { AppBanner } from '@/components/ui/AppBanner';
 import { colors } from '@/constants/theme';
 import { useAuthStore } from '@/stores/authStore';
 import { useChallengeStore } from '@/stores/challengeStore';
@@ -16,9 +18,14 @@ import { useSocialStore } from '@/stores/socialStore';
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? '';
 
+const bannerTheme = {
+  ...DarkTheme,
+  colors: { ...DarkTheme.colors, background: 'transparent' },
+};
+
 if (!publishableKey) {
   throw new Error(
-    'Missing EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY. Copy .env.example to .env, paste your pk_test_ key from https://dashboard.clerk.com/~/api-keys, then restart Expo.',
+    'Missing EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY. Add it to .env for local runs. App Store builds need the production key in the EAS production environment.',
   );
 }
 
@@ -110,12 +117,22 @@ function RootNavigator() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
       <StatusBar style="light" />
+      <AppBanner>
+      <ThemeProvider value={bannerTheme}>
       <Stack
         screenOptions={{
-          headerStyle: { backgroundColor: colors.bg },
+          headerStyle: { backgroundColor: 'transparent' },
           headerTintColor: colors.ink,
           headerTitleStyle: { fontWeight: '700' },
-          contentStyle: { backgroundColor: colors.bg },
+          headerBackground: () => (
+            <BlurView
+              intensity={40}
+              tint="systemThinMaterialDark"
+              blurMethod="dimezisBlurView"
+              style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(255,255,255,0.08)' }]}
+            />
+          ),
+          contentStyle: { backgroundColor: 'transparent' },
           headerShadowVisible: false,
         }}
       >
@@ -135,6 +152,8 @@ function RootNavigator() {
         <Stack.Screen name="post/[id]" options={{ title: 'Run post' }} />
         <Stack.Screen name="runner/[id]" options={{ title: 'Runner' }} />
       </Stack>
+      </ThemeProvider>
+      </AppBanner>
     </GestureHandlerRootView>
   );
 }
