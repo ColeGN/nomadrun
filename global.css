@@ -1,3 +1,31 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Semantic colors the clothing rail reads as CSS variables (Tailwind v3 does not emit these). */
+:root {
+  --color-background: #0b0b0f;
+  --color-foreground: #f4f5f7;
+  --color-muted-foreground: #8b8e9a;
+  --color-card: #15161c;
+  --color-card-foreground: #f4f5f7;
+  --color-border: #2a2b36;
+  --color-ring: #7cff4f;
+}
+
+@keyframes clothing-rail-enter {
+  from {
+    opacity: var(--tw-enter-opacity, 1);
+    transform: translate3d(var(--tw-enter-translate-x, 0), var(--tw-enter-translate-y, 0), 0);
+  }
+}
+
+.animate-in {
+  animation-name: clothing-rail-enter;
+  animation-duration: 150ms;
+  animation-fill-mode: both;
+}
+
+.fade-in {
+  --tw-enter-opacity: 0;
+}

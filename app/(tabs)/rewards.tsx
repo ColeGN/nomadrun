@@ -1,8 +1,9 @@
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { ShopDealCard } from '@/components/ShopDealCard';
 import { Screen } from '@/components/Screen';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { GlassSurface } from '@/components/ui/GlassSurface';
 import { shortDate } from '@/lib/format';
 import { useChallengeStore } from '@/stores/challengeStore';
 
@@ -17,6 +18,18 @@ export default function RewardsScreen() {
       <Text className="mt-2 text-muted">
         Your unlocked shop QRs. Finish a challenge on Home to earn a deal + XP.
       </Text>
+
+      <Pressable onPress={() => router.push('/rail')} className="mt-5">
+        <GlassSurface radius={24}>
+          <View className="px-4 py-4">
+            <Text className="text-xs font-bold uppercase tracking-widest text-primary">Shop</Text>
+            <Text className="mt-1 text-lg font-black text-ink">The clothing rail</Text>
+            <Text className="mt-1 text-sm text-muted">
+              Brush the hangers, turn a piece, and open it to see the back.
+            </Text>
+          </View>
+        </GlassSurface>
+      </Pressable>
 
       <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">Ready to redeem</Text>
       <View className="gap-4">
