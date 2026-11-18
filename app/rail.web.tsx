@@ -1,10 +1,30 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { router } from 'expo-router';
+import { useAuth } from '@clerk/expo';
 import { createRoot, type Root } from 'react-dom/client';
 import ClothingRailHeroDemo from '@/components/ui/product-rail-gallery-demo';
+import { leaveRail } from '@/lib/leaveRail';
+
+function RailPortal({ signedIn }: { signedIn: boolean }) {
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => leaveRail(signedIn)}
+        className="fixed left-4 top-4 z-[45] rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-card-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        Back
+      </button>
+      <ClothingRailHeroDemo />
+    </>
+  );
+}
 
 export default function ClothingRailScreen() {
+  const { isSignedIn } = useAuth();
+  const signedIn = !!isSignedIn;
+  const rootRef = useRef<Root | null>(null);
+
   useEffect(() => {
     const node = document.createElement('div');
     node.setAttribute('data-clothing-rail-root', '');
@@ -15,30 +35,21 @@ export default function ClothingRailScreen() {
     node.style.background = '#0B0B0F';
     document.body.appendChild(node);
 
-    const root: Root = createRoot(node);
-    root.render(
-      <>
-        <button
-          type="button"
-          onClick={() => {
-            if (router.canGoBack()) router.back();
-            else router.replace('/rewards');
-          }}
-          className="fixed left-4 top-4 z-[45] rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-card-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          Back
-        </button>
-        <ClothingRailHeroDemo />
-      </>,
-    );
+    const root = createRoot(node);
+    rootRef.current = root;
 
     return () => {
+      rootRef.current = null;
       queueMicrotask(() => {
         root.unmount();
         node.remove();
       });
     };
   }, []);
+
+  useEffect(() => {
+    rootRef.current?.render(<RailPortal signedIn={signedIn} />);
+  }, [signedIn]);
 
   return <View style={styles.fill} />;
 }

@@ -25,7 +25,7 @@ export default function RewardsScreen() {
             <Text className="text-xs font-bold uppercase tracking-widest text-primary">Shop</Text>
             <Text className="mt-1 text-lg font-black text-ink">The clothing rail</Text>
             <Text className="mt-1 text-sm text-muted">
-              Brush the hangers, turn a piece, and open it to see the back.
+              Tap a piece on the rail, then open it to see the back.
             </Text>
           </View>
         </GlassSurface>
