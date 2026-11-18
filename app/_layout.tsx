@@ -93,7 +93,7 @@ function RootNavigator() {
     const root = String(segments[0] ?? '');
     const inAuth = root === '(auth)';
 
-    if (!isSignedIn && !inAuth) {
+    if (!isSignedIn && !inAuth && root !== 'rail') {
       router.replace('/welcome' as never);
       return;
     }
@@ -151,6 +151,7 @@ function RootNavigator() {
         <Stack.Screen name="profile/settings" options={{ title: 'Settings' }} />
         <Stack.Screen name="post/[id]" options={{ title: 'Run post' }} />
         <Stack.Screen name="runner/[id]" options={{ title: 'Runner' }} />
+        <Stack.Screen name="rail" options={{ title: 'The clothing rail', headerShown: false }} />
       </Stack>
       </ThemeProvider>
       </AppBanner>
