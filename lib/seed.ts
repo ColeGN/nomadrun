@@ -399,6 +399,14 @@ export const DEMO_COMMENTS: PostComment[] = [
     author: { username: 'temuulen_5k', full_name: 'Temuulen', avatar_url: null },
   },
   {
+    id: 'cmt-mention',
+    post_id: 'feed-1',
+    user_id: 'u4',
+    body: '@you this loop is a clean way to keep a streak alive.',
+    created_at: new Date(Date.now() - 600000).toISOString(),
+    author: { username: 'naraa_trail', full_name: 'Naraa', avatar_url: null },
+  },
+  {
     id: 'cmt-3',
     post_id: 'feed-2',
     user_id: 'u2',

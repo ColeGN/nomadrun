@@ -19,6 +19,7 @@ type PersistedSocial = {
   feedOverrides: Record<string, Partial<Pick<FeedPost, 'likes_count' | 'liked_by_me' | 'comments_count'>>>;
   /** User ids that opted into a private account (includes the signed-in user when enabled). */
   privateUserIds: string[];
+  readNotificationIds: string[];
 };
 
 type SocialState = {
@@ -29,7 +30,9 @@ type SocialState = {
   comments: PostComment[];
   feedOverrides: PersistedSocial['feedOverrides'];
   privateUserIds: string[];
+  readNotificationIds: string[];
   hydrate: () => Promise<void>;
+  markNotificationsRead: (ids: string[]) => Promise<void>;
   bindMe: (meId: string) => Promise<void>;
   setMyPrivacy: (meId: string, isPrivate: boolean) => Promise<void>;
   isPrivateAccount: (userId: string) => boolean;
@@ -75,8 +78,16 @@ async function persist(get: () => SocialState) {
     comments: s.comments,
     feedOverrides: s.feedOverrides,
     privateUserIds: s.privateUserIds,
+    readNotificationIds: s.readNotificationIds,
   };
   await setSocialState(payload);
+}
+
+function mergeSeedComments(stored: PostComment[] | undefined, seed: PostComment[]) {
+  const list = stored ?? [];
+  const ids = new Set(list.map((c) => c.id));
+  const missing = seed.filter((c) => !ids.has(c.id));
+  return missing.length ? [...missing, ...list] : list.length ? list : seed;
 }
 
 function seedPrivateIds() {
@@ -121,6 +132,7 @@ export const useSocialStore = create<SocialState>((set, get) => ({
   comments: DEMO_COMMENTS,
   feedOverrides: {},
   privateUserIds: seedPrivateIds(),
+  readNotificationIds: [],
 
   hydrate: async () => {
     const stored = await getSocialState<PersistedSocial>();
@@ -129,16 +141,24 @@ export const useSocialStore = create<SocialState>((set, get) => ({
         followingIds: stored.followingIds ?? ['u2'],
         friendRequests: stored.friendRequests ?? [],
         likedPostIds: stored.likedPostIds ?? [],
-        comments: stored.comments?.length ? stored.comments : DEMO_COMMENTS,
+        comments: mergeSeedComments(stored.comments, DEMO_COMMENTS),
         feedOverrides: stored.feedOverrides ?? {},
         privateUserIds: Array.from(
           new Set([...(stored.privateUserIds ?? []), ...seedPrivateIds()]),
         ),
+        readNotificationIds: stored.readNotificationIds ?? [],
         hydrated: true,
       });
       return;
     }
     set({ hydrated: true });
+    await persist(get);
+  },
+
+  markNotificationsRead: async (ids) => {
+    if (!ids.length) return;
+    const readNotificationIds = Array.from(new Set([...get().readNotificationIds, ...ids]));
+    set({ readNotificationIds });
     await persist(get);
   },
 

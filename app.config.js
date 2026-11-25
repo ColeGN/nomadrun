@@ -11,6 +11,7 @@ const config = {
   ios: {
     supportsTablet: false,
     bundleIdentifier: 'mn.nomadrun.app',
+    appleTeamId: 'MSNXSFL3YU',
     infoPlist: {
       NSLocationWhenInUseUsageDescription:
         'NomadRun needs your location to track running distance, pace, and route during your run.',
@@ -47,9 +48,7 @@ const config = {
     'expo-secure-store',
     'expo-web-browser',
     'expo-dev-client',
-    'expo-apple-authentication',
     '@clerk/expo',
-    '@clerk/expo-native-components',
     [
       'expo-location',
       {
@@ -64,19 +63,6 @@ const config = {
       {
         photosPermission:
           'Allow NomadRun to choose a profile photo and a banner from your library.',
-      },
-    ],
-    [
-      '@appeeky/expo-healthkit',
-      {
-        healthSharePermission:
-          'Allow NomadRun to read your steps and walking or running distance for challenges.',
-        healthUpdatePermission: false,
-        isBackgroundDeliveryEnabled: false,
-        healthConnectPermissions: [
-          'android.permission.health.READ_STEPS',
-          'android.permission.health.READ_DISTANCE',
-        ],
       },
     ],
   ],

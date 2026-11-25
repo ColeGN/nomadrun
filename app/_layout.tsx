@@ -152,6 +152,7 @@ function RootNavigator() {
         <Stack.Screen name="post/[id]" options={{ title: 'Run post' }} />
         <Stack.Screen name="runner/[id]" options={{ title: 'Runner' }} />
         <Stack.Screen name="rail" options={{ title: 'The clothing rail', headerShown: false }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifications', headerShown: false }} />
       </Stack>
       </ThemeProvider>
       </AppBanner>
