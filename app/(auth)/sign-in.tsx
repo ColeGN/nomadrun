@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '@clerk/expo';
 import { useSignInWithApple } from '@clerk/expo/apple';
 import { useHostedAuth } from '@clerk/expo/hosted-auth';
@@ -74,7 +74,14 @@ export default function SignInScreen() {
 
 function AppleSignInButton() {
   const { startAppleAuthenticationFlow } = useSignInWithApple();
+  const [available, setAvailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    AppleAuthentication.isAvailableAsync().then(setAvailable).catch(() => setAvailable(false));
+  }, []);
+
+  if (!available) return null;
 
   const onPress = async () => {
     try {

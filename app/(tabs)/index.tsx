@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityCard } from '@/components/ActivityCard';
+import { NotificationBell } from '@/components/NotificationsMenu';
 import { ChallengeCard } from '@/components/ChallengeCard';
 import { RankCard } from '@/components/RankCard';
 import { RankUpModal } from '@/components/RankUpModal';
@@ -60,7 +61,10 @@ export default function HomeScreen() {
 
   return (
     <Screen tabInset>
-      <Text className="text-sm font-bold uppercase tracking-widest text-primary">NomadRun</Text>
+      <View className="flex-row items-center justify-between">
+        <Text className="text-sm font-bold uppercase tracking-widest text-primary">NomadRun</Text>
+        <NotificationBell />
+      </View>
       <Text className="mt-2 text-3xl font-black text-ink">
         Hey {profile?.full_name?.split(' ')[0] ?? 'Runner'}
       </Text>

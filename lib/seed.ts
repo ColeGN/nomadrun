@@ -206,6 +206,7 @@ export const DEMO_REWARDS: Reward[] = [
     partner_image_url: 'https://images.unsplash.com/photo-1505252585461-04db1eb84625?w=900&q=80',
     reward_title: 'Free smoothie',
     reward_description: 'One free smoothie at partner café.',
+    earned_at: new Date(Date.now() - 2 * 86400000).toISOString(),
     expires_at: new Date(Date.now() + 7 * 86400000).toISOString(),
     is_redeemed: false,
     redeemed_at: null,
@@ -397,6 +398,14 @@ export const DEMO_COMMENTS: PostComment[] = [
     body: 'Need this energy for my next 5K!',
     created_at: new Date(Date.now() - 900000).toISOString(),
     author: { username: 'temuulen_5k', full_name: 'Temuulen', avatar_url: null },
+  },
+  {
+    id: 'cmt-mention',
+    post_id: 'feed-1',
+    user_id: 'u4',
+    body: '@ub_runner this loop is a clean way to keep a streak alive.',
+    created_at: new Date(Date.now() - 600000).toISOString(),
+    author: { username: 'naraa_trail', full_name: 'Naraa', avatar_url: null },
   },
   {
     id: 'cmt-3',

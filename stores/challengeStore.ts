@@ -40,6 +40,7 @@ function makeReward(challenge: Challenge, userId: string): Reward {
     partner_image_url: challenge.partner_image_url,
     reward_title: challenge.reward_title,
     reward_description: challenge.reward_description,
+    earned_at: new Date().toISOString(),
     expires_at: new Date(Date.now() + 14 * 86400000).toISOString(),
     is_redeemed: false,
     redeemed_at: null,

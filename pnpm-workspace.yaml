@@ -7,3 +7,7 @@ overrides:
 allowBuilds:
   browser-tabs-lock: true
   core-js: true
+
+patchedDependencies:
+  react-native-svg: patches/react-native-svg.patch
+  react-native-view-shot: patches/react-native-view-shot.patch
