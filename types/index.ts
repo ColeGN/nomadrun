@@ -140,6 +140,7 @@ export type Reward = {
   partner_image_url?: string | null;
   reward_title: string;
   reward_description?: string | null;
+  earned_at: string;
   expires_at: string;
   is_redeemed: boolean;
   redeemed_at: string | null;

@@ -62,14 +62,21 @@ export function clockLabel(iso: string) {
 
 export function timeAgoLabel(iso: string) {
   const diff = new Date(iso).getTime() - Date.now();
-  if (diff > 60_000) return 'ready';
-  const mins = Math.max(0, Math.round(-diff / 60000));
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
+  const ahead = diff > 60_000;
+  const mins = Math.max(0, Math.round(Math.abs(diff) / 60000));
+  if (!ahead && mins < 1) return 'just now';
+  if (mins < 60) return ahead ? `in ${mins}m` : `${mins}m ago`;
   const hours = Math.round(mins / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) return ahead ? `in ${hours}h` : `${hours}h ago`;
   const days = Math.round(hours / 24);
+  if (ahead) return days === 1 ? 'in 1 day' : `in ${days} days`;
   return days === 1 ? '1 day ago' : `${days} days ago`;
+}
+
+function mentionsUser(body: string, username: string) {
+  const handle = username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (!handle) return false;
+  return new RegExp(`(^|[^\\w@])@${handle}(?![\\w])`, 'i').test(body);
 }
 
 export function buildNotices(input: BuildInput): AppNotice[] {
@@ -155,14 +162,13 @@ export function buildNotices(input: BuildInput): AppNotice[] {
     });
   }
 
-  const mention = new RegExp(`@you|@${input.username.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i');
   for (const comment of input.comments) {
     if (comment.user_id === input.meId) continue;
     const post = input.feed.find((item) => item.id === comment.post_id);
     if (!post) continue;
     const mine = post.user_id === input.meId;
     if (!mine && !followed.has(post.user_id)) continue;
-    const isMention = mention.test(comment.body);
+    const isMention = mentionsUser(comment.body, input.username);
     const id = `${isMention ? 'mention' : 'comment'}:${comment.id}`;
     items.push({
       id,
@@ -190,7 +196,7 @@ export function buildNotices(input: BuildInput): AppNotice[] {
       action: 'unlocked',
       target: reward.reward_title,
       content: reward.reward_description ?? 'Show the code in the shop.',
-      at: reward.expires_at,
+      at: reward.earned_at,
       unread: !read.has(id),
       route: `/reward/${reward.id}`,
     });

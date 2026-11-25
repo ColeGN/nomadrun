@@ -85,9 +85,11 @@ async function persist(get: () => SocialState) {
 
 function mergeSeedComments(stored: PostComment[] | undefined, seed: PostComment[]) {
   const list = stored ?? [];
-  const ids = new Set(list.map((c) => c.id));
-  const missing = seed.filter((c) => !ids.has(c.id));
-  return missing.length ? [...missing, ...list] : list.length ? list : seed;
+  const seedById = new Map(seed.map((comment) => [comment.id, comment]));
+  const refreshed = list.map((comment) => seedById.get(comment.id) ?? comment);
+  const ids = new Set(refreshed.map((comment) => comment.id));
+  const missing = seed.filter((comment) => !ids.has(comment.id));
+  return missing.length ? [...missing, ...refreshed] : refreshed.length ? refreshed : seed;
 }
 
 function seedPrivateIds() {
