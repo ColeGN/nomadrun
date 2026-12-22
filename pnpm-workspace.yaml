@@ -3,8 +3,11 @@ nodeLinker: hoisted
 # Keep react / react-dom in lockstep (Clerk pulls react-dom for web paths).
 overrides:
   react-dom: 19.3.0
+  # One copy, matching the installed Expo core. Newer builds crash on launch with expo 58.0.20.
+  expo-file-system: 58.0.12
 
 allowBuilds:
+  '@parcel/watcher': false
   browser-tabs-lock: true
   core-js: true
 

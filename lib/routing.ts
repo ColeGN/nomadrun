@@ -1,3 +1,4 @@
+import { buildTurns, type OsrmStep, type RouteTurn } from '@/lib/directions';
 import { distanceFromPoints, encodePolyline } from '@/lib/geo';
 import type { SuggestedRoute } from '@/lib/routes';
 import type { GpsPoint } from '@/types';
@@ -8,13 +9,7 @@ export type RoadRouteResult = {
   coordinates: LatLng[];
   distanceMeters: number;
   durationSeconds: number;
-  steps: RouteStep[];
-};
-
-export type RouteStep = {
-  instruction: string;
-  distanceMeters: number;
-  name?: string;
+  steps: RouteTurn[];
 };
 
 type Candidate = RoadRouteResult & {
@@ -23,7 +18,8 @@ type Candidate = RoadRouteResult & {
   score: number;
 };
 
-const OSRM_BASE = 'https://router.project-osrm.org';
+// router.project-osrm.org only has car data and ignores `foot`; this server has real walking paths.
+const OSRM_BASE = 'https://routing.openstreetmap.de/routed-foot';
 const UB_FALLBACK: LatLng = { latitude: 47.9185, longitude: 106.9175 };
 
 function offset(center: LatLng, eastM: number, northM: number): LatLng {
@@ -55,28 +51,9 @@ type OsrmRouteResponse = {
     distance: number;
     duration: number;
     geometry: { coordinates: [number, number][] };
-    legs?: Array<{
-      steps?: Array<{
-        name?: string;
-        distance: number;
-        maneuver?: { type?: string; modifier?: string; instruction?: string };
-      }>;
-    }>;
+    legs?: { steps?: OsrmStep[] }[];
   }>;
 };
-
-function stepInstruction(step: {
-  name?: string;
-  maneuver?: { type?: string; modifier?: string; instruction?: string };
-}): string {
-  if (step.maneuver?.instruction) return step.maneuver.instruction;
-  const type = step.maneuver?.type ?? 'continue';
-  const mod = step.maneuver?.modifier;
-  const road = step.name?.trim();
-  const turn = mod ? `${type} ${mod}` : type;
-  if (road) return `${turn} on ${road}`;
-  return turn.replace(/_/g, ' ');
-}
 
 /** Real road/path geometry via OSRM foot profile (running-friendly). */
 export async function fetchRoadRoute(waypoints: LatLng[]): Promise<RoadRouteResult | null> {
@@ -98,23 +75,11 @@ export async function fetchRoadRoute(waypoints: LatLng[]): Promise<RoadRouteResu
   }));
   if (coordinates.length < 2) return null;
 
-  const steps: RouteStep[] = [];
-  for (const leg of route.legs ?? []) {
-    for (const step of leg.steps ?? []) {
-      if (!step.distance || step.distance < 8) continue;
-      steps.push({
-        instruction: stepInstruction(step),
-        distanceMeters: step.distance,
-        name: step.name || undefined,
-      });
-    }
-  }
-
   return {
     coordinates,
     distanceMeters: route.distance,
     durationSeconds: route.duration,
-    steps: steps.slice(0, 24),
+    steps: buildTurns(route.legs ?? []),
   };
 }
 

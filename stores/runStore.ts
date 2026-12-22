@@ -1,106 +1,26 @@
-import * as Crypto from 'expo-crypto';
-import * as Location from 'expo-location';
 import { create } from 'zustand';
 import { validateRunGps, isDuplicateRun } from '@/lib/antiCheat';
-import {
-  bestPaceFromSplits,
-  computeSplits,
-  distanceFromPoints,
-  encodePolyline,
-  filterGpsNoise,
-} from '@/lib/geo';
-import { estimateCalories } from '@/lib/format';
-import {
-  clearActiveRunSnapshot,
-  getLocalRuns,
-  loadActiveRunSnapshot,
-  saveActiveRunSnapshot,
-  upsertLocalRun,
-} from '@/lib/storage';
+import { bestPaceFromSplits, encodePolyline } from '@/lib/geo';
+import { getLocalRuns, upsertLocalRun } from '@/lib/storage';
 import type { SuggestedRoute } from '@/lib/routes';
+import { computeSplits, tracking, type TrackingSnapshot } from '@/src/tracking';
 import type { GpsPoint, LocalRunDraft, PostVisibility, RunType } from '@/types';
 
-export const LOCATION_TASK = 'NOMADRUN_BACKGROUND_LOCATION';
-
-let foregroundSub: Location.LocationSubscription | null = null;
-let pollTimer: ReturnType<typeof setInterval> | null = null;
-
-const locationAccuracy =
-  Location.Accuracy?.BestForNavigation ?? Location.Accuracy?.High ?? 4;
-
-function toGpsPoint(loc: Location.LocationObject): GpsPoint {
-  return {
-    latitude: loc.coords.latitude,
-    longitude: loc.coords.longitude,
-    altitude: loc.coords.altitude,
-    speed: loc.coords.speed,
-    accuracy: loc.coords.accuracy,
-    timestamp: loc.timestamp,
-  };
-}
-
-async function stopForegroundWatch() {
-  if (foregroundSub) {
-    foregroundSub.remove();
-    foregroundSub = null;
-  }
-  if (pollTimer) {
-    clearInterval(pollTimer);
-    pollTimer = null;
-  }
-}
-
-async function startPollingWatch(onPoint: (point: GpsPoint) => void) {
-  if (typeof Location.getCurrentPositionAsync !== 'function') {
-    throw new Error('Location tracking is unavailable in this build. Rebuild with expo run:ios.');
-  }
-
-  const tick = async () => {
-    try {
-      const loc = await Location.getCurrentPositionAsync({ accuracy: locationAccuracy });
-      onPoint(toGpsPoint(loc));
-    } catch {
-      // ignore transient GPS errors while polling
-    }
-  };
-  await tick();
-  pollTimer = setInterval(() => {
-    void tick();
-  }, 1000);
-}
-
-async function startForegroundWatch(onPoint: (point: GpsPoint) => void) {
-  await stopForegroundWatch();
-
-  if (typeof Location.watchPositionAsync === 'function') {
-    try {
-      foregroundSub = await Location.watchPositionAsync(
-        {
-          accuracy: locationAccuracy,
-          timeInterval: 1000,
-          distanceInterval: 3,
-        },
-        (loc) => onPoint(toGpsPoint(loc)),
-      );
-      return;
-    } catch {
-      // Fall through to polling if the native watch API fails.
-    }
-  }
-
-  await startPollingWatch(onPoint);
-}
+/** There is no weight in the profile yet, so calories assume this. */
+const ASSUMED_WEIGHT_KG = 70;
 
 type RunPhase = 'idle' | 'running' | 'paused' | 'review';
+
+/** What the tracker keeps with a run, so it survives the app closing. */
+type RunContext = { runType?: RunType; plannedRoute?: SuggestedRoute | null };
 
 type RunState = {
   phase: RunPhase;
   runType: RunType;
   plannedRoute: SuggestedRoute | null;
   points: GpsPoint[];
-  startedAt: number | null;
-  pausedAt: number | null;
-  accumulatedPauseMs: number;
+  /** Null until the step sensor has reported. */
+  steps: number | null;
   poorSignal: boolean;
   error: string | null;
   draft: LocalRunDraft | null;
@@ -120,7 +40,6 @@ type RunState = {
     visibility?: PostVisibility;
     title?: string;
   }) => Promise<LocalRunDraft>;
-  pushPoint: (point: GpsPoint) => void;
   liveStats: () => {
     distanceMeters: number;
     durationSeconds: number;
@@ -130,18 +49,45 @@ type RunState = {
   };
 };
 
-function nowMs() {
-  return Date.now();
+function toDraft(
+  { workout, metrics, route }: TrackingSnapshot,
+  runType: RunType,
+  plannedRoute: SuggestedRoute | null,
+): LocalRunDraft {
+  if (!workout || !metrics) throw new Error('No run to review');
+  const splits = computeSplits(route, workout.segments);
+  const averagePace = metrics.averagePaceSecondsPerKm ?? 0;
+  return {
+    id: workout.id,
+    userId: null,
+    title: plannedRoute?.title ?? `${runType[0].toUpperCase()}${runType.slice(1)} run`,
+    runType,
+    distanceMeters: metrics.distanceMeters ?? 0,
+    steps: metrics.steps ?? undefined,
+    durationSeconds: Math.floor(metrics.durationSeconds),
+    movingDurationSeconds: Math.floor(metrics.durationSeconds),
+    averagePaceSecondsPerKm: averagePace,
+    bestPaceSecondsPerKm: bestPaceFromSplits(splits) || averagePace,
+    calories: Math.round(metrics.caloriesKcal ?? 0),
+    startedAt: new Date(workout.startedAt).toISOString(),
+    endedAt: new Date(workout.endedAt ?? Date.now()).toISOString(),
+    routePolyline: encodePolyline(route),
+    gpsPoints: [...route],
+    splits,
+    isPublic: true,
+    visibility: 'public',
+    synced: false,
+    createdAt: new Date().toISOString(),
+  };
 }
 
+/** Connects the outdoor run screens to the tracking engine, which owns all measurements. */
 export const useRunStore = create<RunState>((set, get) => ({
   phase: 'idle',
   runType: 'easy',
   plannedRoute: null,
   points: [],
-  startedAt: null,
-  pausedAt: null,
-  accumulatedPauseMs: 0,
+  steps: null,
   poorSignal: false,
   error: null,
   draft: null,
@@ -151,167 +97,46 @@ export const useRunStore = create<RunState>((set, get) => ({
   setPlannedRoute: (route) => set({ plannedRoute: route }),
 
   hydrate: async () => {
-    const history = await getLocalRuns();
-    const snap = await loadActiveRunSnapshot<{
-      phase: RunPhase;
-      runType: RunType;
-      points: GpsPoint[];
-      startedAt: number | null;
-      accumulatedPauseMs: number;
-    }>();
-    if (snap?.phase === 'running' || snap?.phase === 'paused') {
-      set({ ...snap, history, pausedAt: snap.phase === 'paused' ? nowMs() : null });
-    } else {
-      set({ history });
+    set({ history: await getLocalRuns() });
+    try {
+      if (!(await tracking.recover())) return;
+      const { runType, plannedRoute } = tracking.snapshot().workout?.context as RunContext;
+      set({ runType: runType ?? 'easy', plannedRoute: plannedRoute ?? null });
+    } catch (e) {
+      console.warn('NomadRun could not restore an interrupted run', e);
     }
-  },
-
-  pushPoint: (point) => {
-    const { phase, points } = get();
-    if (phase !== 'running') return;
-    const poorSignal = point.accuracy != null && point.accuracy > 40;
-    const next = [...points, point];
-    set({ points: next, poorSignal });
-    void saveActiveRunSnapshot({
-      phase: 'running',
-      runType: get().runType,
-      points: next,
-      startedAt: get().startedAt,
-      accumulatedPauseMs: get().accumulatedPauseMs,
-    });
   },
 
   start: async () => {
-    set({ error: null });
-    const fg = await Location.requestForegroundPermissionsAsync();
-    if (fg.status !== 'granted') {
-      set({ error: 'Location permission is required to track runs.' });
-      throw new Error('Location permission denied');
-    }
-    await Location.requestBackgroundPermissionsAsync();
-
-    set({
-      phase: 'running',
-      points: [],
-      startedAt: nowMs(),
-      pausedAt: null,
-      accumulatedPauseMs: 0,
-      draft: null,
-    });
-
-    // Always keep a foreground watch (works in Expo Go / simulator).
-    await startForegroundWatch((point) => get().pushPoint(point));
-
-    // Best-effort background task for locked screen (dev builds).
-    try {
-      if (typeof Location.startLocationUpdatesAsync === 'function') {
-        await Location.startLocationUpdatesAsync(LOCATION_TASK, {
-          accuracy: locationAccuracy,
-          timeInterval: 1000,
-          distanceInterval: 5,
-          showsBackgroundLocationIndicator: true,
-          foregroundService: {
-            notificationTitle: 'NomadRun',
-            notificationBody: 'Tracking your run',
-            notificationColor: '#7CFF4F',
-          },
-          pausesUpdatesAutomatically: false,
-        });
-      }
-    } catch {
-      // Background updates unavailable — foreground watch continues.
-    }
+    const { runType, plannedRoute } = get();
+    const context: RunContext = { runType, plannedRoute };
+    set({ draft: null, error: null });
+    await tracking.start('outdoor', { weightKg: ASSUMED_WEIGHT_KG, context });
   },
 
-  pause: () => {
-    if (get().phase !== 'running') return;
-    set({ phase: 'paused', pausedAt: nowMs() });
-  },
-
-  resume: () => {
-    const { phase, pausedAt, accumulatedPauseMs } = get();
-    if (phase !== 'paused' || !pausedAt) return;
-    set({
-      phase: 'running',
-      accumulatedPauseMs: accumulatedPauseMs + (nowMs() - pausedAt),
-      pausedAt: null,
-    });
-  },
+  // Failures reach the screen through `error`.
+  pause: () => void tracking.pause().catch(() => {}),
+  resume: () => void tracking.resume().catch(() => {}),
 
   stopToReview: async () => {
-    await stopForegroundWatch();
-    try {
-      const started = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
-      if (started) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
-    } catch {
-      // ignore
-    }
-
-    const { points, startedAt, accumulatedPauseMs, pausedAt, runType, plannedRoute } = get();
-    const end = nowMs();
-    const pauseExtra = pausedAt ? end - pausedAt : 0;
-    const durationSeconds = Math.max(
-      1,
-      Math.floor(((startedAt ? end - startedAt : 0) - accumulatedPauseMs - pauseExtra) / 1000),
+    const result = await tracking.stop();
+    const { runType, plannedRoute } = get();
+    const draft = toDraft(result, runType, plannedRoute);
+    const validation = validateRunGps(
+      draft.gpsPoints,
+      draft.distanceMeters,
+      draft.durationSeconds,
     );
-
-    const validation = validateRunGps(points, durationSeconds);
-    if (!validation.ok) {
-      set({ error: validation.reason, phase: 'review', draft: null });
-      return;
-    }
-
-    const cleaned = validation.cleaned;
-    const distanceMeters = validation.distanceMeters;
-    const splits = computeSplits(cleaned);
-    const averagePace =
-      distanceMeters > 0 ? durationSeconds / (distanceMeters / 1000) : 0;
-    const bestPace = bestPaceFromSplits(splits) || averagePace;
-
-    const draft: LocalRunDraft = {
-      id: Crypto.randomUUID(),
-      userId: null,
-      title: plannedRoute?.title ?? `${runType[0].toUpperCase()}${runType.slice(1)} run`,
-      runType,
-      distanceMeters,
-      durationSeconds,
-      movingDurationSeconds: durationSeconds,
-      averagePaceSecondsPerKm: averagePace,
-      bestPaceSecondsPerKm: bestPace,
-      calories: estimateCalories(distanceMeters, durationSeconds),
-      startedAt: new Date(startedAt ?? end).toISOString(),
-      endedAt: new Date(end).toISOString(),
-      routePolyline: encodePolyline(cleaned),
-      gpsPoints: cleaned,
-      splits,
-      isPublic: true,
-      visibility: 'public',
-      synced: false,
-      createdAt: new Date().toISOString(),
-    };
-
-    set({ phase: 'review', draft, points: cleaned, error: null });
-    await clearActiveRunSnapshot();
+    set(
+      validation.ok
+        ? { phase: 'review', draft, error: null }
+        : { phase: 'review', draft: null, error: validation.reason },
+    );
   },
 
   discard: async () => {
-    await stopForegroundWatch();
-    try {
-      const started = await Location.hasStartedLocationUpdatesAsync(LOCATION_TASK);
-      if (started) await Location.stopLocationUpdatesAsync(LOCATION_TASK);
-    } catch {
-      // ignore
-    }
-    await clearActiveRunSnapshot();
-    set({
-      phase: 'idle',
-      points: [],
-      startedAt: null,
-      pausedAt: null,
-      accumulatedPauseMs: 0,
-      draft: null,
-      error: null,
-    });
+    await tracking.discard();
+    set({ phase: 'idle', points: [], steps: null, draft: null, error: null });
   },
 
   saveDraft: async (extra) => {
@@ -320,7 +145,6 @@ export const useRunStore = create<RunState>((set, get) => ({
     if (isDuplicateRun(draft, history)) {
       throw new Error('Duplicate run detected. Not saved.');
     }
-    const cleaned = filterGpsNoise(draft.gpsPoints);
     const visibility = extra.visibility ?? draft.visibility ?? 'public';
     const finalDraft: LocalRunDraft = {
       ...draft,
@@ -328,42 +152,40 @@ export const useRunStore = create<RunState>((set, get) => ({
       title: extra.title ?? draft.title,
       visibility,
       isPublic: extra.isPublic ?? visibility === 'public',
-      gpsPoints: cleaned,
-      distanceMeters: distanceFromPoints(cleaned) || draft.distanceMeters,
-      routePolyline: encodePolyline(cleaned),
-      synced: false,
     };
     await upsertLocalRun(finalDraft);
-    const nextHistory = [finalDraft, ...history];
-    set({ history: nextHistory, phase: 'idle', draft: null, points: [] });
+    await tracking.reset();
+    set({
+      history: [finalDraft, ...history],
+      phase: 'idle',
+      draft: null,
+      points: [],
+      steps: null,
+    });
     return finalDraft;
   },
 
   liveStats: () => {
-    const { points, startedAt, accumulatedPauseMs, pausedAt, phase } = get();
-    const cleaned = filterGpsNoise(points);
-    const distanceMeters = distanceFromPoints(cleaned);
-    const end = phase === 'paused' && pausedAt ? pausedAt : nowMs();
-    const durationSeconds = Math.max(
-      0,
-      Math.floor(((startedAt ? end - startedAt : 0) - accumulatedPauseMs) / 1000),
-    );
-    const averagePace =
-      distanceMeters > 20 ? durationSeconds / (distanceMeters / 1000) : 0;
-    let currentPace = 0;
-    if (cleaned.length >= 2) {
-      const a = cleaned[cleaned.length - 2];
-      const b = cleaned[cleaned.length - 1];
-      const d = distanceFromPoints([a, b]);
-      const dt = Math.max((b.timestamp - a.timestamp) / 1000, 0.001);
-      currentPace = d > 0 ? 1000 / (d / dt) : 0;
-    }
+    const metrics = tracking.snapshot().metrics;
     return {
-      distanceMeters,
-      durationSeconds,
-      currentPace,
-      averagePace,
-      calories: estimateCalories(distanceMeters, durationSeconds),
+      distanceMeters: metrics?.distanceMeters ?? 0,
+      durationSeconds: Math.floor(metrics?.durationSeconds ?? 0),
+      currentPace: metrics?.currentPaceSecondsPerKm ?? 0,
+      averagePace: metrics?.averagePaceSecondsPerKm ?? 0,
+      calories: Math.round(metrics?.caloriesKcal ?? 0),
     };
   },
 }));
+
+tracking.subscribe(({ phase, workout, metrics, route, signal, issue }) => {
+  if (workout?.mode === 'indoor') return; // treadmill runs do not use these screens
+  const { points } = useRunStore.getState();
+  useRunStore.setState({
+    ...(phase === 'running' || phase === 'paused' || phase === 'idle' ? { phase } : {}),
+    // The engine reuses its array, so copy it when it changes for React to notice.
+    points: route.length === points.length ? points : [...route],
+    steps: metrics?.steps ?? null,
+    poorSignal: signal === 'weak',
+    ...(phase === 'finished' ? {} : { error: issue }),
+  });
+});

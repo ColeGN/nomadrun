@@ -30,6 +30,7 @@ export type LocalRunDraft = {
   title: string;
   runType: RunType;
   distanceMeters: number;
+  steps?: number;
   durationSeconds: number;
   movingDurationSeconds: number;
   averagePaceSecondsPerKm: number;

@@ -15,6 +15,7 @@ import { useChallengeStore } from '@/stores/challengeStore';
 import { useRunStore } from '@/stores/runStore';
 import { useSocialStore } from '@/stores/socialStore';
 import type { LeaderboardMetric } from '@/types';
+import { useT } from '@/lib/i18n';
 
 type Tab = 'people' | 'board';
 
@@ -26,6 +27,7 @@ const BOARD_METRICS: { key: LeaderboardMetric; label: string; unit: string }[] =
 ];
 
 export default function CommunityScreen() {
+  const t = useT();
   const [tab, setTab] = useState<Tab>('people');
   const [metric, setMetric] = useState<LeaderboardMetric>('weekly_km');
   const [, bump] = useState(0);
@@ -92,10 +94,8 @@ export default function CommunityScreen() {
 
   return (
     <Screen tabInset>
-      <Text className="text-3xl font-black text-ink">Community</Text>
-      <Text className="mt-2 text-muted">
-        People and rankings. Run posts live on Home with your challenge feed.
-      </Text>
+      <Text className="text-3xl font-black text-ink">{t('Community')}</Text>
+      <Text className="mt-2 text-muted">{t('People and rankings. Run posts live on Home with your challenge feed.')}</Text>
 
       <View className="mt-5 flex-row gap-2">
         {(
@@ -106,7 +106,7 @@ export default function CommunityScreen() {
         ).map(([key, label]) => (
           <GlassChip
             key={key}
-            label={label}
+            label={t(label)}
             active={tab === key}
             onPress={() => setTab(key)}
           />
@@ -117,18 +117,18 @@ export default function CommunityScreen() {
         <View className="mt-6 gap-6">
           {incoming.length > 0 ? (
             <View>
-              <Text className="mb-3 text-lg font-extrabold text-ink">Friend requests</Text>
+              <Text className="mb-3 text-lg font-extrabold text-ink">{t('Friend requests')}</Text>
               <View className="gap-2">
                 {incoming.map((req) => {
                   const runner = getRunner(req.from_user_id);
                   if (!runner) return null;
                   return (
                     <View key={req.id} className="gap-2">
-                      <RunnerRow runner={runner} subtitle="Wants to be friends" />
+                      <RunnerRow runner={runner} subtitle={t('Wants to be friends')} />
                       <View className="flex-row gap-2">
                         <View className="flex-1">
                           <PrimaryButton
-                            label="Accept"
+                            label={t('Accept')}
                             onPress={async () => {
                               await respondFriendRequest(req.id, true);
                               refresh();
@@ -137,7 +137,7 @@ export default function CommunityScreen() {
                         </View>
                         <View className="flex-1">
                           <PrimaryButton
-                            label="Decline"
+                            label={t('Decline')}
                             variant="ghost"
                             onPress={async () => {
                               await respondFriendRequest(req.id, false);
@@ -155,26 +155,26 @@ export default function CommunityScreen() {
 
           {friends.length > 0 ? (
             <View>
-              <Text className="mb-3 text-lg font-extrabold text-ink">Friends</Text>
+              <Text className="mb-3 text-lg font-extrabold text-ink">{t('Friends')}</Text>
               <View className="gap-2">
                 {friends.map((runner) => (
-                  <RunnerRow key={runner.id} runner={runner} subtitle="Friends" />
+                  <RunnerRow key={runner.id} runner={runner} subtitle={t('Friends')} />
                 ))}
               </View>
             </View>
           ) : null}
 
           <View>
-            <Text className="mb-3 text-lg font-extrabold text-ink">Discover runners</Text>
+            <Text className="mb-3 text-lg font-extrabold text-ink">{t('Discover runners')}</Text>
             {people.length === 0 ? (
-              <EmptyState title="No runners yet" />
+              <EmptyState title={t('No runners yet')} />
             ) : (
               <View className="gap-2">
                 {people.map((runner) => (
                   <RunnerRow
                     key={runner.id}
                     runner={runner}
-                    subtitle={`${experienceLabel(runner.experience_level)} · ${runner.weekly_km.toFixed(0)} km this week`}
+                    subtitle={t('{0} · {1} km this week', [t(experienceLabel(runner.experience_level)), runner.weekly_km.toFixed(0)])}
                     trailing={
                       <FollowButton
                         following={isFollowing(runner.id)}
@@ -200,7 +200,7 @@ export default function CommunityScreen() {
             {BOARD_METRICS.map((m) => (
               <GlassChip
                 key={m.key}
-                label={m.label}
+                label={t(m.label)}
                 active={metric === m.key}
                 activeColor={colors.secondary}
                 onPress={() => setMetric(m.key)}
@@ -225,14 +225,12 @@ export default function CommunityScreen() {
                   <View className="flex-1">
                     <Text className="font-extrabold text-ink">
                       {row.full_name}
-                      {isMe ? ' (you)' : ''}
+                      {isMe ? t(' (you)') : ''}
                     </Text>
                     <Text className="text-xs text-muted">@{row.username}</Text>
                   </View>
                   <Text className="font-black text-primary">
-                    {metric === 'weekly_km' || metric === 'monthly_km'
-                      ? `${row.value.toFixed(1)} ${metricMeta.unit}`
-                      : `${Math.round(row.value)}${metricMeta.unit ? ` ${metricMeta.unit}` : ''}`}
+                    {metric === 'weekly_km' || metric === 'monthly_km' ? `${row.value.toFixed(1)} ${t(metricMeta.unit)}` : `${Math.round(row.value)}${metricMeta.unit ? ` ${t(metricMeta.unit)}` : ''}`}
                   </Text>
                 </View>
                 </GlassSurface>

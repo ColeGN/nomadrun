@@ -1,6 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { colors } from '@/constants/theme';
+import { useT } from '@/lib/i18n';
 import { RANK_TIERS, rankFromXp, type RankId, type RankTier } from '@/lib/ranks';
 
 type Props = {
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function RankBadge({ rank, xp, rankId, size = 'md', locked, glass = true }: Props) {
+  const t = useT();
   const tier =
     rank ??
     (rankId ? RANK_TIERS.find((t) => t.id === rankId) : undefined) ??
@@ -62,7 +64,7 @@ export function RankBadge({ rank, xp, rankId, size = 'md', locked, glass = true 
           className="mt-1.5 text-center font-extrabold"
           style={{ color: muted ? colors.muted : tier.accent, fontSize: size === 'lg' ? 14 : 12 }}
         >
-          {tier.badgeLabel}
+          {t(tier.badgeLabel)}
         </Text>
       ) : null}
     </View>

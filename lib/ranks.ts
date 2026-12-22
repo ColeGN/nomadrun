@@ -1,12 +1,6 @@
 import { colors } from '@/constants/theme';
 
-export type RankId =
-  | 'spark'
-  | 'stride'
-  | 'tempo'
-  | 'summit'
-  | 'nomad'
-  | 'legend';
+export type RankId = 'aravt' | 'zuut' | 'myangat' | 'tumen';
 
 export type RankTier = {
   id: RankId;
@@ -19,67 +13,50 @@ export type RankTier = {
   mark: string;
 };
 
-/** XP thresholds → rank. Crossing a tier unlocks that badge. */
+/**
+ * XP thresholds → rank, named after the old Mongol army units of 10, 100, 1,000 and 10,000.
+ * Crossing a tier unlocks that badge.
+ */
 export const RANK_TIERS: RankTier[] = [
   {
-    id: 'spark',
-    title: 'Spark',
-    subtitle: 'Just laced up',
+    id: 'aravt',
+    title: 'Aravt',
+    subtitle: 'Your first ten',
     minXp: 0,
-    accent: colors.muted,
-    glow: `${colors.muted}33`,
-    badgeLabel: 'Spark',
-    mark: '✦',
-  },
-  {
-    id: 'stride',
-    title: 'Stride',
-    subtitle: 'Finding the rhythm',
-    minXp: 100,
     accent: colors.primary,
     glow: `${colors.primary}33`,
-    badgeLabel: 'Stride',
-    mark: '➤',
+    badgeLabel: 'Aravt',
+    mark: '10',
   },
   {
-    id: 'tempo',
-    title: 'Tempo',
-    subtitle: 'Comfortably hard',
-    minXp: 300,
+    id: 'zuut',
+    title: 'Zuut',
+    subtitle: 'One of the hundred',
+    minXp: 100,
     accent: colors.secondary,
     glow: `${colors.secondary}33`,
-    badgeLabel: 'Tempo',
-    mark: '◈',
+    badgeLabel: 'Zuut',
+    mark: '100',
   },
   {
-    id: 'summit',
-    title: 'Summit',
-    subtitle: 'Hills don’t scare you',
-    minXp: 600,
+    id: 'myangat',
+    title: 'Myangat',
+    subtitle: 'One of the thousand',
+    minXp: 1000,
     accent: colors.warn,
     glow: `${colors.warn}33`,
-    badgeLabel: 'Summit',
-    mark: '▲',
+    badgeLabel: 'Myangat',
+    mark: '1K',
   },
   {
-    id: 'nomad',
-    title: 'Nomad',
-    subtitle: 'City loops are home',
-    minXp: 1000,
-    accent: colors.primary,
-    glow: `${colors.primary}55`,
-    badgeLabel: 'Nomad',
-    mark: '◎',
-  },
-  {
-    id: 'legend',
-    title: 'Legend',
-    subtitle: 'UB’s brightest runner',
-    minXp: 2000,
+    id: 'tumen',
+    title: 'Tumen',
+    subtitle: 'Ten thousand strong',
+    minXp: 10000,
     accent: colors.danger,
     glow: `${colors.danger}44`,
-    badgeLabel: 'Legend',
-    mark: '★',
+    badgeLabel: 'Tumen',
+    mark: '10K',
   },
 ];
 

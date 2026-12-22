@@ -13,8 +13,10 @@ import {
 } from '@/lib/profileOptions';
 import { useAuthStore } from '@/stores/authStore';
 import type { ExperienceLevel } from '@/types';
+import { useT } from '@/lib/i18n';
 
 export default function OnboardingScreen() {
+  const t = useT();
   const profile = useAuthStore((s) => s.profile);
   const completeOnboarding = useAuthStore((s) => s.completeOnboarding);
   const [name, setName] = useState(profile?.full_name || 'Nomad Runner');
@@ -49,48 +51,46 @@ export default function OnboardingScreen() {
 
   return (
     <Screen>
-      <Text className="mt-6 text-3xl font-black text-ink">Set up your run profile</Text>
-      <Text className="mt-2 text-muted">
-        Tell NomadRun who you are so challenges, goals, and community feed feel like yours.
-      </Text>
+      <Text className="mt-6 text-3xl font-black text-ink">{t('Set up your run profile')}</Text>
+      <Text className="mt-2 text-muted">{t('Tell NomadRun who you are so challenges, goals, and community feed feel like yours.')}</Text>
 
       <View className="mt-8 gap-3">
-        <Field label="Display name" value={name} onChangeText={setName} />
-        <Field label="City" value={city} onChangeText={setCity} />
-        <Field label="Weekly goal (km)" value={goal} onChangeText={setGoal} />
+        <Field label={t('Display name')} value={name} onChangeText={setName} />
+        <Field label={t('City')} value={city} onChangeText={setCity} />
+        <Field label={t('Weekly goal (km)')} value={goal} onChangeText={setGoal} />
       </View>
 
-      <Text className="mb-3 mt-8 text-base font-extrabold text-ink">What do you like?</Text>
+      <Text className="mb-3 mt-8 text-base font-extrabold text-ink">{t('What do you like?')}</Text>
       <ChipSelect
-        options={INTEREST_OPTIONS.map((i) => ({ value: i, label: i }))}
+        options={INTEREST_OPTIONS.map((i) => ({ value: i, label: t(i) }))}
         selected={interests}
         onChange={setInterests}
       />
 
-      <Text className="mb-3 mt-8 text-base font-extrabold text-ink">Experience</Text>
+      <Text className="mb-3 mt-8 text-base font-extrabold text-ink">{t('Experience')}</Text>
       <ChipSelect
         multi={false}
         options={EXPERIENCE_OPTIONS.map((o) => ({
           value: o.value,
-          label: o.label,
+          label: t(o.label),
         }))}
         selected={[experience]}
         onChange={(next) => setExperience((next[0] as ExperienceLevel) || 'beginner')}
       />
 
-      <Text className="mb-3 mt-8 text-base font-extrabold text-ink">Usual distance</Text>
+      <Text className="mb-3 mt-8 text-base font-extrabold text-ink">{t('Usual distance')}</Text>
       <ChipSelect
         multi={false}
         options={DISTANCE_PRESETS_KM.map((km) => ({
           value: String(km),
-          label: `${km} km`,
+          label: t('{0} km', [km]),
         }))}
         selected={[preferredDistance]}
         onChange={(next) => setPreferredDistance(next[0] ?? '5')}
       />
 
       <View className="mt-8 gap-3">
-        <PrimaryButton label="Start running" onPress={finish} loading={loading} />
+        <PrimaryButton label={t('Start running')} onPress={finish} loading={loading} />
       </View>
     </Screen>
   );

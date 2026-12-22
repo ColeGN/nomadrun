@@ -11,8 +11,10 @@ import { colors } from '@/constants/theme';
 import { shortDate } from '@/lib/format';
 import { useAuthStore } from '@/stores/authStore';
 import { useSocialStore } from '@/stores/socialStore';
+import { useT } from '@/lib/i18n';
 
 export default function PostDetailScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const profile = useAuthStore((s) => s.profile);
   const sessionUserId = useAuthStore((s) => s.sessionUserId);
@@ -38,9 +40,9 @@ export default function PostDetailScreen() {
   if (!post) {
     return (
       <Screen>
-        <EmptyState title="Post not found" subtitle="This run may have been removed." />
+        <EmptyState title={t('Post not found')} subtitle={t('This run may have been removed.')} />
         <View className="mt-6">
-          <PrimaryButton label="Back to community" onPress={() => router.back()} />
+          <PrimaryButton label={t('Back to community')} onPress={() => router.back()} />
         </View>
       </Screen>
     );
@@ -74,12 +76,10 @@ export default function PostDetailScreen() {
         onShare={() => router.push(`/share/${post.id}`)}
       />
 
-      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">
-        Comments ({comments.length})
-      </Text>
+      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">{t('Comments ({0})', [comments.length])}</Text>
 
       {comments.length === 0 ? (
-        <EmptyState title="No comments yet" subtitle="Be the first to cheer this run." />
+        <EmptyState title={t('No comments yet')} subtitle={t('Be the first to cheer this run.')} />
       ) : (
         <View className="gap-3">
           {comments.map((c) => (
@@ -103,12 +103,12 @@ export default function PostDetailScreen() {
       )}
 
       <View className="mt-6 gap-3">
-        <Text className="text-xs font-semibold uppercase text-muted">Add a comment</Text>
+        <Text className="text-xs font-semibold uppercase text-muted">{t('Add a comment')}</Text>
         <GlassSurface radius={16}>
         <TextInput
           value={body}
           onChangeText={setBody}
-          placeholder="Nice pace — keep it up!"
+          placeholder={t('Nice pace — keep it up!')}
           placeholderTextColor={colors.muted}
           multiline
           className="px-4 py-3 text-ink"
@@ -116,7 +116,7 @@ export default function PostDetailScreen() {
         />
         </GlassSurface>
         <PrimaryButton
-          label="Post comment"
+          label={t('Post comment')}
           onPress={submit}
           loading={sending}
           disabled={!body.trim()}

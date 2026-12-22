@@ -1,3 +1,4 @@
+import { translate as t } from '@/lib/i18n';
 import type { FeedPost, FriendRequest, LocalRunDraft, PostComment, PublicRunner, Reward } from '@/types';
 
 export type NoticeKind =
@@ -52,25 +53,17 @@ export function movedToday(runs: LocalRunDraft[], todayMeters: number) {
   return logged || todayMeters >= 500;
 }
 
-export function clockLabel(iso: string) {
-  return new Date(iso).toLocaleString(undefined, {
-    weekday: 'short',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
-
 export function timeAgoLabel(iso: string) {
   const diff = new Date(iso).getTime() - Date.now();
   const ahead = diff > 60_000;
   const mins = Math.max(0, Math.round(Math.abs(diff) / 60000));
-  if (!ahead && mins < 1) return 'just now';
-  if (mins < 60) return ahead ? `in ${mins}m` : `${mins}m ago`;
+  if (!ahead && mins < 1) return t('just now');
+  if (mins < 60) return ahead ? t('in {0}m', [mins]) : t('{0}m ago', [mins]);
   const hours = Math.round(mins / 60);
-  if (hours < 24) return ahead ? `in ${hours}h` : `${hours}h ago`;
+  if (hours < 24) return ahead ? t('in {0}h', [hours]) : t('{0}h ago', [hours]);
   const days = Math.round(hours / 24);
-  if (ahead) return days === 1 ? 'in 1 day' : `in ${days} days`;
-  return days === 1 ? '1 day ago' : `${days} days ago`;
+  if (ahead) return days === 1 ? t('in 1 day') : t('in {0} days', [days]);
+  return days === 1 ? t('1 day ago') : t('{0} days ago', [days]);
 }
 
 function mentionsUser(body: string, username: string) {
@@ -95,15 +88,15 @@ export function buildNotices(input: BuildInput): AppNotice[] {
     name: 'NomadRun',
     avatarUrl: null,
     action: active
-      ? `locked your ${streakDays}-day streak`
+      ? t('locked your {0}-day streak', [streakDays])
       : input.streak > 0
-        ? `your ${input.streak}-day streak is still open`
-        : 'a streak starts with one run',
+        ? t('your {0}-day streak is still open', [input.streak])
+        : t('a streak starts with one run'),
     content: active
-      ? 'You moved today. Show up again tomorrow and the flame stays lit.'
+      ? t('You moved today. Show up again tomorrow and the flame stays lit.')
       : input.streak > 0
-        ? 'A short run before midnight keeps it. Skip today and it resets to zero.'
-        : 'Same rule as a language streak. Finish one run and day 1 is yours.',
+        ? t('A short run before midnight keeps it. Skip today and it resets to zero.')
+        : t('Same rule as a language streak. Finish one run and day 1 is yours.'),
     at: new Date().toISOString(),
     unread: !read.has(streakId) && !active,
     route: '/run/prepare',
@@ -117,9 +110,9 @@ export function buildNotices(input: BuildInput): AppNotice[] {
     items.push({
       id,
       kind: 'invitation',
-      name: person?.full_name ?? 'A runner',
+      name: person?.full_name ?? t('A runner'),
       avatarUrl: person?.avatar_url ?? null,
-      action: 'asked to follow you',
+      action: t('asked to follow you'),
       at: request.created_at,
       unread: !read.has(id),
       requestId: request.id,
@@ -136,8 +129,8 @@ export function buildNotices(input: BuildInput): AppNotice[] {
       kind: 'follow',
       name: person.full_name,
       avatarUrl: person.avatar_url,
-      action: 'is on a',
-      target: `${person.current_streak}-day streak`,
+      action: t('is on a'),
+      target: t('{0}-day streak', [person.current_streak]),
       at: new Date(startOfToday()).toISOString(),
       unread: !read.has(noticeId),
       route: `/runner/${person.id}`,
@@ -151,11 +144,11 @@ export function buildNotices(input: BuildInput): AppNotice[] {
     items.push({
       id,
       kind: 'like',
-      name: author?.full_name ?? post.profiles?.full_name ?? 'A runner',
+      name: author?.full_name ?? post.profiles?.full_name ?? t('A runner'),
       avatarUrl: author?.avatar_url ?? post.profiles?.avatar_url ?? null,
-      action: 'picked up likes on',
-      target: post.title,
-      content: `${post.likes_count} likes`,
+      action: t('picked up likes on'),
+      target: t(post.title),
+      content: t('{0} likes', [post.likes_count]),
       at: post.created_at,
       unread: !read.has(id),
       route: `/post/${post.id}`,
@@ -175,8 +168,8 @@ export function buildNotices(input: BuildInput): AppNotice[] {
       kind: isMention ? 'mention' : 'comment',
       name: comment.author.full_name,
       avatarUrl: comment.author.avatar_url,
-      action: isMention ? 'mentioned you in' : 'commented on',
-      target: post.title,
+      action: isMention ? t('mentioned you in') : t('commented on'),
+      target: t(post.title),
       content: comment.body,
       at: comment.created_at,
       unread: !read.has(id),
@@ -193,9 +186,9 @@ export function buildNotices(input: BuildInput): AppNotice[] {
       kind: 'reward',
       name: reward.partner_name,
       avatarUrl: reward.partner_image_url ?? null,
-      action: 'unlocked',
-      target: reward.reward_title,
-      content: reward.reward_description ?? 'Show the code in the shop.',
+      action: t('unlocked'),
+      target: t(reward.reward_title),
+      content: t(reward.reward_description ?? 'Show the code in the shop.'),
       at: reward.earned_at,
       unread: !read.has(id),
       route: `/reward/${reward.id}`,

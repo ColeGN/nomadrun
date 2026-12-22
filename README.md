@@ -7,7 +7,7 @@ Running-only fitness rewards & community app for **Ulaanbaatar, Mongolia**.
 - Local challenges → partner rewards with single-use QR codes
 - Community feed, leaderboard, Instagram Story share cards
 
-Stack: **Expo · Expo Router · TypeScript · Clerk · Supabase · NativeWind · Zustand · Reanimated · Maps · Location · HealthKit · ViewShot · QR**
+Stack: **Expo · Expo Router · TypeScript · Clerk · Supabase · NativeWind · Zustand · Reanimated · Mapbox · Location · HealthKit · ViewShot · QR**
 
 ## Quick start
 

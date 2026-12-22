@@ -9,13 +9,15 @@ import { GlassSurface } from '@/components/ui/GlassSurface';
 import { RunStatCard } from '@/components/ui/RunStatCard';
 import { colors } from '@/constants/theme';
 import { metersToKm } from '@/lib/format';
-import { experienceLabel } from '@/lib/profileOptions';
+import { experienceLabel, RUN_TYPE_OPTIONS } from '@/lib/profileOptions';
 import { RANK_TIERS } from '@/lib/ranks';
 import { useAuthStore } from '@/stores/authStore';
 import { useChallengeStore } from '@/stores/challengeStore';
 import { useRunStore } from '@/stores/runStore';
+import { useT } from '@/lib/i18n';
 
 export default function ProfileScreen() {
+  const t = useT();
   const { signOut } = useClerk();
   const { user } = useUser();
   const profile = useAuthStore((s) => s.profile);
@@ -47,7 +49,7 @@ export default function ProfileScreen() {
         </View>
         <View className="mb-1 flex-1">
           <Text className="text-xs font-bold uppercase tracking-widest" style={{ color: colors.primary }}>
-            {profile?.city ?? 'Ulaanbaatar'}
+            {profile?.city ?? t('Ulaanbaatar')}
           </Text>
           <Text className="mt-1 text-2xl font-black text-ink">{displayName}</Text>
           <Text className="mt-0.5 text-sm" style={{ color: 'rgba(244,245,247,0.82)' }}>
@@ -55,7 +57,7 @@ export default function ProfileScreen() {
           </Text>
           {profile?.experience_level ? (
             <Text className="mt-1 text-sm font-semibold text-primary">
-              {experienceLabel(profile.experience_level)}
+              {t(experienceLabel(profile.experience_level))}
             </Text>
           ) : null}
           {email ? <Text className="mt-1 text-xs text-muted">{email}</Text> : null}
@@ -65,9 +67,7 @@ export default function ProfileScreen() {
       {profile?.bio ? (
         <Text className="mt-4 text-base leading-6 text-ink">{profile.bio}</Text>
       ) : (
-        <Text className="mt-4 text-sm text-muted">
-          Add a short bio so the community knows what you run for.
-        </Text>
+        <Text className="mt-4 text-sm text-muted">{t('Add a short bio so the community knows what you run for.')}</Text>
       )}
 
       <View className="mt-5 flex-row gap-2">
@@ -76,7 +76,7 @@ export default function ProfileScreen() {
             onPress={() => router.push('/profile/edit')}
             className="items-center px-5 py-3"
           >
-            <Text className="font-extrabold text-ink">Edit profile</Text>
+            <Text className="font-extrabold text-ink">{t('Edit profile')}</Text>
           </Pressable>
         </GlassSurface>
         <GlassSurface radius={999} style={{ flex: 1 }}>
@@ -84,44 +84,44 @@ export default function ProfileScreen() {
             onPress={() => router.push('/profile/settings')}
             className="items-center px-5 py-3"
           >
-            <Text className="font-extrabold text-ink">Settings</Text>
+            <Text className="font-extrabold text-ink">{t('Settings')}</Text>
           </Pressable>
         </GlassSurface>
       </View>
 
       {profile?.is_private ? (
-        <Text className="mt-3 text-xs font-semibold text-secondary">Private account on</Text>
+        <Text className="mt-3 text-xs font-semibold text-secondary">{t('Private account on')}</Text>
       ) : null}
 
       {(interests.length > 0 || runTypes.length > 0) && (
         <View className="mt-8">
-          <Text className="mb-3 text-lg font-extrabold text-ink">Interests</Text>
+          <Text className="mb-3 text-lg font-extrabold text-ink">{t('Interests')}</Text>
           <View className="flex-row flex-wrap gap-2">
             {interests.map((interest) => (
-              <Chip key={interest} label={interest} tone="primary" />
+              <Chip key={interest} label={t(interest)} tone="primary" />
             ))}
             {runTypes.map((rt) => (
-              <Chip key={rt} label={rt} tone="muted" />
+              <Chip key={rt} label={t(RUN_TYPE_OPTIONS.find((o) => o.value === rt)?.label ?? rt)} tone="muted" />
             ))}
           </View>
         </View>
       )}
 
       <View className="mt-8">
-        <Text className="mb-3 text-lg font-extrabold text-ink">Training</Text>
+        <Text className="mb-3 text-lg font-extrabold text-ink">{t('Training')}</Text>
         <GlassSurface radius={24}>
         <View className="p-4">
           <Row
-            label="Weekly goal"
-            value={`${profile?.weekly_goal_km ?? 25} km`}
+            label={t('Weekly goal')}
+            value={t('{0} km', [profile?.weekly_goal_km ?? 25])}
           />
           <Row
-            label="Usual distance"
-            value={`${profile?.preferred_distance_km ?? 5} km`}
+            label={t('Usual distance')}
+            value={t('{0} km', [profile?.preferred_distance_km ?? 5])}
           />
           <Row
-            label="Experience"
-            value={experienceLabel(profile?.experience_level ?? 'beginner')}
+            label={t('Experience')}
+            value={t(experienceLabel(profile?.experience_level ?? 'beginner'))}
             last
           />
         </View>
@@ -132,12 +132,12 @@ export default function ProfileScreen() {
         <RankCard xp={profile?.xp ?? 0} streak={profile?.current_streak ?? 0} />
       </View>
 
-      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">Rank badges</Text>
+      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">{t('Rank badges')}</Text>
       <View className="flex-row flex-wrap justify-between gap-y-4">
-        {RANK_TIERS.filter((t) => t.minXp > 0).map((tier) => {
+        {RANK_TIERS.map((tier) => {
           const unlocked = (profile?.rank_badges ?? []).includes(tier.id) || (profile?.xp ?? 0) >= tier.minXp;
           return (
-            <View key={tier.id} style={{ width: '30%' }} className="items-center">
+            <View key={tier.id} style={{ width: '23%' }} className="items-center">
               <RankBadge rank={tier} size="md" locked={!unlocked} glass />
             </View>
           );
@@ -146,20 +146,20 @@ export default function ProfileScreen() {
 
       <View className="mt-8 flex-row gap-3">
         <RunStatCard
-          label="Distance"
+          label={t('Distance')}
           value={`${metersToKm((profile?.total_distance_meters ?? 0) + localDistance, 1)}`}
         />
-        <RunStatCard label="Runs" value={`${(profile?.total_runs ?? 0) + history.length}`} />
-        <RunStatCard label="Done" value={`${completed}`} />
+        <RunStatCard label={t('Runs')} value={`${(profile?.total_runs ?? 0) + history.length}`} />
+        <RunStatCard label={t('Done|challenges')} value={`${completed}`} />
       </View>
       <View className="mt-3 flex-row gap-3">
-        <RunStatCard label="Streak" value={`${profile?.current_streak ?? 0}`} />
-        <RunStatCard label="Best streak" value={`${profile?.longest_streak ?? 0}`} />
+        <RunStatCard label={t('Streak')} value={`${profile?.current_streak ?? 0}`} />
+        <RunStatCard label={t('Best streak')} value={`${profile?.longest_streak ?? 0}`} />
       </View>
 
-      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">Unlocked deals</Text>
+      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">{t('Unlocked deals')}</Text>
       {rewards.length === 0 ? (
-        <Text className="text-sm text-muted">Finish a challenge to unlock a shop QR.</Text>
+        <Text className="text-sm text-muted">{t('Finish a challenge to unlock a shop QR.')}</Text>
       ) : (
         <View className="flex-row flex-wrap gap-2">
           {rewards.map((r) => (
@@ -170,7 +170,7 @@ export default function ProfileScreen() {
               >
                 <Text className="text-xs font-bold text-primary">
                   {r.discount_percent ? `${r.discount_percent}% · ` : ''}
-                  {r.reward_title}
+                  {t(r.reward_title)}
                 </Text>
               </Pressable>
             </GlassSurface>
@@ -179,7 +179,7 @@ export default function ProfileScreen() {
       )}
 
       <Pressable onPress={() => router.push('/history')} className="mt-8">
-        <Text className="font-bold text-secondary">View run history →</Text>
+        <Text className="font-bold text-secondary">{t('View run history →')}</Text>
       </Pressable>
 
       <View className="mt-10">
@@ -192,7 +192,7 @@ export default function ProfileScreen() {
             }}
             className="items-center px-5 py-4"
           >
-            <Text className="text-base font-extrabold text-ink">Log out</Text>
+            <Text className="text-base font-extrabold text-ink">{t('Log out')}</Text>
           </Pressable>
         </GlassSurface>
       </View>

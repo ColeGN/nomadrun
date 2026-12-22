@@ -2,6 +2,7 @@ import { Text, View } from 'react-native';
 import { RankBadge } from '@/components/RankBadge';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { nextRank, progressToNextRank, rankFromXp } from '@/lib/ranks';
+import { useT } from '@/lib/i18n';
 
 type Props = {
   xp: number;
@@ -9,6 +10,7 @@ type Props = {
 };
 
 export function RankCard({ xp, streak = 0 }: Props) {
+  const t = useT();
   const rank = rankFromXp(xp);
   const next = nextRank(xp);
   const progress = progressToNextRank(xp);
@@ -31,25 +33,20 @@ export function RankCard({ xp, streak = 0 }: Props) {
       <View className="flex-row items-center gap-4">
         <RankBadge rank={rank} size="lg" />
         <View className="flex-1">
-          <Text className="text-xs font-bold uppercase tracking-widest" style={{ color: rank.accent }}>
-            Your rank
-          </Text>
-          <Text className="mt-1 text-2xl font-black text-ink">{rank.title}</Text>
-          <Text className="mt-0.5 text-sm text-muted">{rank.subtitle}</Text>
-          <Text className="mt-2 text-sm font-bold text-ink">
-            {xp} XP
-            {streak > 0 ? ` · ${streak} day streak` : ''}
-          </Text>
+          <Text className="text-xs font-bold uppercase tracking-widest" style={{ color: rank.accent }}>{t('Your rank')}</Text>
+          <Text className="mt-1 text-2xl font-black text-ink">{t(rank.title)}</Text>
+          <Text className="mt-0.5 text-sm text-muted">{t(rank.subtitle)}</Text>
+          <Text className="mt-2 text-sm font-bold text-ink">{t('{0} XP{1}', [xp, streak > 0 ? t(' · {0} day streak', [streak]) : ''])}</Text>
         </View>
       </View>
 
       <View className="mt-4">
         <View className="mb-1.5 flex-row items-center justify-between">
           <Text className="text-xs font-semibold text-muted">
-            {next ? `Next: ${next.title}` : 'Max rank'}
+            {next ? t('Next: {0}', [t(next.title)]) : t('Max rank')}
           </Text>
           <Text className="text-xs font-bold" style={{ color: rank.accent }}>
-            {next ? `${xp} / ${next.minXp}` : 'Legend'}
+            {next ? `${xp} / ${next.minXp}` : t(rank.title)}
           </Text>
         </View>
         <View

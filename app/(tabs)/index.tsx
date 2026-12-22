@@ -3,18 +3,21 @@ import { Pressable, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import { ActivityCard } from '@/components/ActivityCard';
 import { NotificationBell } from '@/components/NotificationsMenu';
-import { ChallengeCard } from '@/components/ChallengeCard';
+import { ChallengeDeals } from '@/components/ChallengeDeals';
 import { RankCard } from '@/components/RankCard';
 import { RankUpModal } from '@/components/RankUpModal';
 import { Screen } from '@/components/Screen';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { metersToKm } from '@/lib/format';
 import { getTodayActivity, type HealthActivity } from '@/lib/health';
+import { requestStepPermission } from '@/lib/steps';
 import { getJoinedProgress, useChallengeStore } from '@/stores/challengeStore';
 import { useAuthStore } from '@/stores/authStore';
 import { useSocialStore } from '@/stores/socialStore';
+import { useT } from '@/lib/i18n';
 
 export default function HomeScreen() {
+  const t = useT();
   const profile = useAuthStore((s) => s.profile);
   const lastRankUp = useAuthStore((s) => s.lastRankUp);
   const clearRankUp = useAuthStore((s) => s.clearRankUp);
@@ -52,6 +55,7 @@ export default function HomeScreen() {
   useFocusEffect(
     useCallback(() => {
       void (async () => {
+        await requestStepPermission();
         setToday(await getTodayActivity());
         await syncHealthProgress(userId);
         bump((n) => n + 1);
@@ -65,10 +69,8 @@ export default function HomeScreen() {
         <Text className="text-sm font-bold uppercase tracking-widest text-primary">NomadRun</Text>
         <NotificationBell />
       </View>
-      <Text className="mt-2 text-3xl font-black text-ink">
-        Hey {profile?.full_name?.split(' ')[0] ?? 'Runner'}
-      </Text>
-      <Text className="mt-1 text-muted">Posts + challenges · climb the ranks with XP</Text>
+      <Text className="mt-2 text-3xl font-black text-ink">{t('Hey {0}', [profile?.full_name?.split(' ')[0] ?? t('Runner')])}</Text>
+      <Text className="mt-1 text-muted">{t('Posts + challenges · climb the ranks with XP')}</Text>
 
       <View className="mt-5">
         <RankCard xp={xp} streak={profile?.current_streak ?? 0} />
@@ -77,13 +79,13 @@ export default function HomeScreen() {
       <View className="mt-4 flex-row gap-3">
         <GlassSurface radius={24} style={{ flex: 1 }}>
           <View className="p-4">
-            <Text className="text-xs font-semibold uppercase text-muted">Today steps</Text>
+            <Text className="text-xs font-semibold uppercase text-muted">{t('Today steps')}</Text>
             <Text className="mt-1 text-2xl font-black text-ink">{today.steps.toLocaleString()}</Text>
           </View>
         </GlassSurface>
         <GlassSurface radius={24} style={{ flex: 1 }}>
           <View className="p-4">
-            <Text className="text-xs font-semibold uppercase text-muted">Today km</Text>
+            <Text className="text-xs font-semibold uppercase text-muted">{t('Today km')}</Text>
             <Text className="mt-1 text-2xl font-black text-ink">
               {metersToKm(today.distanceMeters, 1)}
             </Text>
@@ -95,22 +97,22 @@ export default function HomeScreen() {
         onPress={() => router.push('/run/prepare')}
         className="mt-6 items-center rounded-full bg-primary py-5"
       >
-        <Text className="text-lg font-black text-bg">Start Run</Text>
+        <Text className="text-lg font-black text-bg">{t('Start Run')}</Text>
       </Pressable>
 
       <Pressable onPress={() => router.push('/routes')} className="mt-3">
         <GlassSurface radius={999}>
           <View className="items-center py-4">
-            <Text className="text-base font-extrabold text-ink">Best road route</Text>
-            <Text className="mt-1 text-xs text-muted">Real streets · 5–20 km · Google Maps</Text>
+            <Text className="text-base font-extrabold text-ink">{t('Best road route')}</Text>
+            <Text className="mt-1 text-xs text-muted">{t('Real streets · 5–20 km · Google Maps')}</Text>
           </View>
         </GlassSurface>
       </Pressable>
 
       <View className="mt-8 flex-row items-center justify-between">
-        <Text className="text-lg font-extrabold text-ink">Community posts</Text>
+        <Text className="text-lg font-extrabold text-ink">{t('Community posts')}</Text>
         <Pressable onPress={() => router.push('/(tabs)/community')}>
-          <Text className="font-bold text-primary">People →</Text>
+          <Text className="font-bold text-primary">{t('People →')}</Text>
         </Pressable>
       </View>
       <View className="mt-3 gap-3">
@@ -128,25 +130,17 @@ export default function HomeScreen() {
         ))}
       </View>
 
-      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">Challenge deals</Text>
-      <Text className="mb-4 text-sm text-muted">
-        Finish one → shop QR + XP. Hit the next XP tier to rank up and unlock a badge.
-      </Text>
-      <View className="gap-4">
-        {challenges.map((c) => (
-          <ChallengeCard
-            key={c.id}
-            challenge={c}
-            progress={getJoinedProgress(c.id, userId)?.ratio ?? 0}
-            participants={80 + c.title.length}
-          />
-        ))}
-      </View>
+      <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">{t('Challenge deals')}</Text>
+      <Text className="mb-4 text-sm text-muted">{t('Finish one → shop QR + XP. Hit the next XP tier to rank up and unlock a badge.')}</Text>
+      <ChallengeDeals
+        challenges={challenges}
+        progressOf={(id) => getJoinedProgress(id, userId)?.ratio ?? 0}
+      />
 
       <RankUpModal
         visible={Boolean(lastRankUp)}
-        rankId={lastRankUp?.rankId ?? 'spark'}
-        title={lastRankUp?.title ?? ''}
+        rankId={lastRankUp?.rankId ?? 'aravt'}
+        title={t(lastRankUp?.title ?? '')}
         onClose={clearRankUp}
       />
     </Screen>

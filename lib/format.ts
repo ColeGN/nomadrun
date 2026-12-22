@@ -1,5 +1,15 @@
+import { translate, useLanguageStore } from '@/lib/i18n';
+
 export function metersToKm(meters: number, digits = 2) {
   return (meters / 1000).toFixed(digits);
+}
+
+/** Short distances in metres, longer ones in km: "120 m", "1.4 km". */
+export function formatMeters(meters: number) {
+  const rounded = meters < 10 ? Math.round(meters) : Math.round(meters / 10) * 10;
+  return rounded < 1000
+    ? translate('{0} m', [rounded])
+    : translate('{0} km', [(meters / 1000).toFixed(1)]);
 }
 
 export function formatDuration(totalSeconds: number) {
@@ -22,17 +32,22 @@ export function formatPace(secondsPerKm: number) {
   return `${m}:${String(s).padStart(2, '0')}`;
 }
 
-export function estimateCalories(distanceMeters: number, durationSeconds: number) {
-  // Rough MET estimate for running (~9.8 MET at moderate effort)
-  const hours = durationSeconds / 3600;
-  const weightKg = 70;
-  const met = distanceMeters / Math.max(durationSeconds, 1) > 3.5 ? 11 : 9.8;
-  return Math.round(met * weightKg * hours);
-}
+// Written by hand: phones do not reliably include Mongolian date names.
+const WEEKDAYS_MN = ['Ня', 'Да', 'Мя', 'Лх', 'Пү', 'Ба', 'Бя'];
+const isMongolian = () => useLanguageStore.getState().language === 'mn';
 
 export function shortDate(iso: string) {
-  return new Date(iso).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  });
+  const date = new Date(iso);
+  if (isMongolian()) return `${date.getMonth() + 1}-р сарын ${date.getDate()}`;
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+}
+
+/** Weekday and time: "Tue 7:30 AM", "Мя 07:30". */
+export function clockLabel(iso: string) {
+  const date = new Date(iso);
+  if (isMongolian()) {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${WEEKDAYS_MN[date.getDay()]} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+  return date.toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 }

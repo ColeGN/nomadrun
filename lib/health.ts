@@ -1,5 +1,7 @@
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { getDeviceStepsSince } from '@/lib/steps';
+import { getLocalRuns } from '@/lib/storage';
 
 export type HealthActivity = {
   steps: number;
@@ -58,11 +60,7 @@ async function loadKit(): Promise<HealthKitLike | null> {
   if (!hasNativeHealthKit()) return null;
   try {
     // Only reached in a real native build that links ExpoHealthKit.
-    const mod = (await import(
-      /* webpackIgnore: true */
-      '@appeeky/expo-healthkit'
-    )) as HealthKitLike;
-    return mod;
+    return (await import('@appeeky/expo-healthkit')) as unknown as HealthKitLike;
   } catch {
     return null;
   }
@@ -96,7 +94,7 @@ export async function requestHealthPermissions(): Promise<boolean> {
   }
 }
 
-export async function getActivitySince(from: Date): Promise<HealthActivity> {
+async function getHealthActivitySince(from: Date): Promise<HealthActivity> {
   if (isExpoGo()) return EMPTY;
   const HealthKit = await loadKit();
   if (!HealthKit || !HealthKit.isAvailable()) return EMPTY;
@@ -129,6 +127,25 @@ export async function getActivitySince(from: Date): Promise<HealthActivity> {
   } catch {
     return EMPTY;
   }
+}
+
+/**
+ * Health data when available, otherwise the phone's step sensor and saved GPS runs.
+ * Takes the larger value, because Health reports 0 when read access is denied.
+ */
+export async function getActivitySince(from: Date): Promise<HealthActivity> {
+  const [health, deviceSteps, runs] = await Promise.all([
+    getHealthActivitySince(from),
+    getDeviceStepsSince(from),
+    getLocalRuns(),
+  ]);
+  const runMeters = runs
+    .filter((run) => new Date(run.startedAt).getTime() >= from.getTime())
+    .reduce((sum, run) => sum + run.distanceMeters, 0);
+  return {
+    steps: Math.max(health.steps, deviceSteps),
+    distanceMeters: Math.max(health.distanceMeters, runMeters),
+  };
 }
 
 export async function getTodayActivity(): Promise<HealthActivity> {
