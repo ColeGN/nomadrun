@@ -1,4 +1,5 @@
 import { Alert, Linking } from 'react-native';
+import { translate as t } from '@/lib/i18n';
 
 export type LatLng = { latitude: number; longitude: number };
 
@@ -51,7 +52,7 @@ export function googleMapsDirectionsUrl(coords: LatLng[]): string {
 
 export async function openRouteInGoogleMaps(coords: LatLng[]) {
   if (!coords.length) {
-    Alert.alert('No route', 'Find a route first, then open it in Google Maps.');
+    Alert.alert(t('No route'), t('Find a route first, then open it in Google Maps.'));
     return;
   }
 
@@ -60,6 +61,6 @@ export async function openRouteInGoogleMaps(coords: LatLng[]) {
   try {
     await Linking.openURL(httpsUrl);
   } catch {
-    Alert.alert('Could not open Maps', 'Install Google Maps or try again.');
+    Alert.alert(t('Could not open Maps'), t('Install Google Maps or try again.'));
   }
 }

@@ -3,6 +3,7 @@ import { RankBadge } from '@/components/RankBadge';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { RANK_TIERS } from '@/lib/ranks';
+import { useT } from '@/lib/i18n';
 
 type Props = {
   visible: boolean;
@@ -12,6 +13,7 @@ type Props = {
 };
 
 export function RankUpModal({ visible, rankId, title, onClose }: Props) {
+  const t = useT();
   const tier = RANK_TIERS.find((t) => t.id === rankId) ?? RANK_TIERS[0];
 
   return (
@@ -42,19 +44,15 @@ export function RankUpModal({ visible, rankId, title, onClose }: Props) {
           <Text
             className="text-xs font-bold uppercase tracking-[3px]"
             style={{ color: tier.accent }}
-          >
-            Rank up
-          </Text>
+          >{t('Rank up')}</Text>
           <View className="mt-5">
             <RankBadge rank={tier} size="lg" />
           </View>
           <Text className="mt-4 text-center text-3xl font-black text-ink">{title}</Text>
-          <Text className="mt-2 text-center text-sm text-muted">{tier.subtitle}</Text>
-          <Text className="mt-4 text-center text-sm leading-5 text-ink">
-            New badge unlocked. Keep finishing challenges — the board notices.
-          </Text>
+          <Text className="mt-2 text-center text-sm text-muted">{t(tier.subtitle)}</Text>
+          <Text className="mt-4 text-center text-sm leading-5 text-ink">{t('New badge unlocked. Keep finishing challenges — the board notices.')}</Text>
           <View className="mt-6 w-full">
-            <PrimaryButton label="Let’s go" onPress={onClose} />
+            <PrimaryButton label={t('Let’s go')} onPress={onClose} />
           </View>
         </View>
         </GlassSurface>

@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Avatar } from '@/components/Avatar';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { colors } from '@/constants/theme';
+import { useT } from '@/lib/i18n';
 import type { FriendshipStatus, PublicRunner } from '@/types';
 
 type Props = {
@@ -58,6 +59,7 @@ export function FollowButton({
   status?: FriendshipStatus;
   onPress: () => void;
 }) {
+  const t = useT();
   const label = followButtonLabel({ following, isPrivate, status });
   const muted = label === 'Following' || label === 'Requested';
   if (muted) {
@@ -73,7 +75,7 @@ export function FollowButton({
               paddingVertical: 8,
             }}
           >
-            {label}
+            {t(label)}
           </Text>
         </GlassSurface>
       </Pressable>
@@ -85,7 +87,7 @@ export function FollowButton({
       className="rounded-full px-3 py-2"
       style={{ backgroundColor: colors.primary }}
     >
-      <Text style={{ color: colors.bg, fontWeight: '800', fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: colors.bg, fontWeight: '800', fontSize: 12 }}>{t(label)}</Text>
     </Pressable>
   );
 }

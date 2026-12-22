@@ -1,4 +1,3 @@
-import { distanceFromPoints, filterGpsNoise } from '@/lib/geo';
 import type { GpsPoint, LocalRunDraft } from '@/types';
 
 const MIN_POINTS = 8;
@@ -7,18 +6,18 @@ const MAX_AVG_SPEED_MPS = 6.5; // ~23.4 km/h — elite sprint average ceiling fo
 const MIN_AVG_SPEED_MPS = 1.2; // ~4.3 km/h — below walking for "running"
 
 export type ValidationResult =
-  | { ok: true; cleaned: GpsPoint[]; distanceMeters: number }
+  | { ok: true }
   | { ok: false; reason: string };
 
+/** `points` and `distanceMeters` come from the tracking engine, already filtered. */
 export function validateRunGps(
   points: GpsPoint[],
+  distanceMeters: number,
   durationSeconds: number,
 ): ValidationResult {
-  const cleaned = filterGpsNoise(points);
-  if (cleaned.length < MIN_POINTS) {
+  if (points.length < MIN_POINTS) {
     return { ok: false, reason: 'Too few GPS points. Keep running with a clearer sky view.' };
   }
-  const distanceMeters = distanceFromPoints(cleaned);
   if (distanceMeters < MIN_DISTANCE_M) {
     return { ok: false, reason: 'Run is too short to save as a valid activity.' };
   }
@@ -29,7 +28,7 @@ export function validateRunGps(
   if (avgSpeed < MIN_AVG_SPEED_MPS && distanceMeters > 1000) {
     return { ok: false, reason: 'Average speed looks like walking. NomadRun is running-only.' };
   }
-  return { ok: true, cleaned, distanceMeters };
+  return { ok: true };
 }
 
 export function isDuplicateRun(

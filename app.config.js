@@ -37,6 +37,7 @@ const config = {
       'ACCESS_BACKGROUND_LOCATION',
       'FOREGROUND_SERVICE',
       'FOREGROUND_SERVICE_LOCATION',
+      'ACTIVITY_RECOGNITION',
     ],
     predictiveBackGestureEnabled: false,
   },
@@ -47,6 +48,7 @@ const config = {
   plugins: [
     'expo-router',
     'expo-secure-store',
+    'expo-sqlite',
     'expo-web-browser',
     'expo-dev-client',
     'expo-apple-authentication',
@@ -63,13 +65,23 @@ const config = {
       },
     ],
     '@clerk/expo',
+    '@rnmapbox/maps',
     [
       'expo-location',
       {
         locationAlwaysAndWhenInUsePermission:
           'Allow NomadRun to track your runs in the background.',
+        motionUsagePermission:
+          'NomadRun counts your steps during runs and for step challenges.',
         isAndroidBackgroundLocationEnabled: true,
         isAndroidForegroundServiceEnabled: true,
+      },
+    ],
+    [
+      'expo-sensors',
+      {
+        motionPermission:
+          'NomadRun counts your steps during runs and for step challenges.',
       },
     ],
     [

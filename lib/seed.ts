@@ -19,7 +19,7 @@ export const DEMO_PROFILE: Profile = {
   banner_media_uri: null,
   banner_media_kind: null,
   xp: 120,
-  rank_badges: ['stride'],
+  rank_badges: ['zuut'],
   total_distance_meters: 42_300,
   total_runs: 12,
   current_streak: 3,

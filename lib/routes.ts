@@ -1,14 +1,9 @@
+import type { RouteTurn } from '@/lib/directions';
 import { distanceFromPoints, encodePolyline, haversineMeters } from '@/lib/geo';
 import type { GpsPoint } from '@/types';
 
 export type RouteSurface = 'road' | 'trail' | 'mixed';
 export type RouteDifficulty = 'easy' | 'moderate' | 'hard';
-
-export type RouteTurn = {
-  instruction: string;
-  distanceMeters: number;
-  name?: string;
-};
 
 export type SuggestedRoute = {
   id: string;

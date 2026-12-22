@@ -9,10 +9,12 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { shortDate } from '@/lib/format';
 import { getJoinedProgress, useChallengeStore } from '@/stores/challengeStore';
 import { useAuthStore } from '@/stores/authStore';
+import { useT } from '@/lib/i18n';
 
 const FILTERS = ['All', '3K', '5K', '10K', 'Half Marathon', 'Streak', 'Steps'] as const;
 
 export default function ChallengesScreen() {
+  const t = useT();
   const challenges = useChallengeStore((s) => s.challenges);
   const rewards = useChallengeStore((s) => s.rewards);
   const syncHealthProgress = useChallengeStore((s) => s.syncHealthProgress);
@@ -37,21 +39,18 @@ export default function ChallengesScreen() {
 
   return (
     <Screen tabInset>
-      <Text className="text-3xl font-black text-ink">Challenges</Text>
-      <Text className="mt-2 text-muted">
-        Each challenge is a shop deal — photo, discount badge, description. Finish it to unlock
-        the QR.
-      </Text>
+      <Text className="text-3xl font-black text-ink">{t('Challenges')}</Text>
+      <Text className="mt-2 text-muted">{t('Each challenge is a shop deal — photo, discount badge, description. Finish it to unlock the QR.')}</Text>
 
       <View className="mt-5 flex-row flex-wrap gap-2">
         {FILTERS.map((f) => (
-          <GlassChip key={f} label={f} active={filter === f} onPress={() => setFilter(f)} />
+          <GlassChip key={f} label={t(f)} active={filter === f} onPress={() => setFilter(f)} />
         ))}
       </View>
 
       <View className="mt-6 gap-4">
         {filtered.length === 0 ? (
-          <EmptyState title="No challenges" subtitle="Try another filter." />
+          <EmptyState title={t('No challenges')} subtitle={t('Try another filter.')} />
         ) : (
           filtered.map((c) => (
             <ChallengeCard
@@ -66,21 +65,20 @@ export default function ChallengesScreen() {
 
       {unlocked.length > 0 ? (
         <View className="mt-10">
-          <Text className="mb-3 text-lg font-extrabold text-ink">Unlocked QR</Text>
+          <Text className="mb-3 text-lg font-extrabold text-ink">{t('Unlocked QR')}</Text>
           <View className="gap-4">
             {unlocked.map((r) => (
               <ShopDealCard
                 key={r.id}
                 imageUrl={r.partner_image_url}
-                title={r.reward_title}
+                title={t(r.reward_title)}
                 description={
-                  r.reward_description?.trim() ||
-                  `Show QR at ${r.partner_name} to redeem.`
+                  t(r.reward_description?.trim() ?? '') || t('Show QR at {0} to redeem.', [r.partner_name])
                 }
                 partnerName={r.partner_name}
                 discountPercent={r.discount_percent}
-                badgeLabel={r.discount_percent ? null : 'UNLOCKED'}
-                footer={`Expires ${shortDate(r.expires_at)} · ${r.code}`}
+                badgeLabel={r.discount_percent ? null : t('UNLOCKED')}
+                footer={t('Expires {0} · {1}', [shortDate(r.expires_at), r.code])}
                 onPress={() => router.push(`/reward/${r.id}`)}
               />
             ))}

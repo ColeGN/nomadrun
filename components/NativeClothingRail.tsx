@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CLOTHING_RAIL, type ClothingPiece } from '@/components/clothingRailCatalog';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { colors } from '@/constants/theme';
+import { useT } from '@/lib/i18n';
 
 const SIDE_W = 92;
 const FRONT_W = 156;
@@ -24,6 +25,7 @@ type Props = {
 };
 
 export function NativeClothingRail({ onBack }: Props) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -59,12 +61,12 @@ export function NativeClothingRail({ onBack }: Props) {
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <View style={styles.header}>
         <Pressable onPress={onBack} style={styles.back} accessibilityRole="button">
-          <Text style={styles.backLabel}>Back</Text>
+          <Text style={styles.backLabel}>{t('Back')}</Text>
         </Pressable>
-        <Text style={styles.eyebrow}>New season · Ten pieces on the rail</Text>
+        <Text style={styles.eyebrow}>{t('New season · Ten pieces on the rail')}</Text>
       </View>
 
-      <Text style={styles.heading}>A clothing rail you can handle, right in the app.</Text>
+      <Text style={styles.heading}>{t('A clothing rail you can handle, right in the app.')}</Text>
 
       <View style={[styles.stage, { minHeight: Math.min(420, height * 0.48) }]}>
         <View style={styles.rail} />
@@ -82,7 +84,7 @@ export function NativeClothingRail({ onBack }: Props) {
                 key={piece.id}
                 onPress={() => choose(index)}
                 accessibilityRole="button"
-                accessibilityLabel={piece.name}
+                accessibilityLabel={t(piece.name)}
                 style={[styles.piece, { width: turned ? FRONT_W : SIDE_W }]}
               >
                 <View style={styles.hook} />
@@ -99,13 +101,16 @@ export function NativeClothingRail({ onBack }: Props) {
       </View>
 
       <View style={[styles.caption, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <Text style={styles.captionTitle}>{current ? current.name : 'Brush the rail'}</Text>
+        <Text style={styles.captionTitle}>{t(current ? current.name : 'Brush the rail')}</Text>
         <Text style={styles.captionBody}>
-          {current?.description ?? 'Tap a piece to turn it around. Tap it again to see the back.'}
+          {t(
+            current?.description ??
+              'Tap a piece to turn it around. Tap it again to see the back.',
+          )}
         </Text>
         <View style={styles.action}>
           <PrimaryButton
-            label="Shop the edit"
+            label={t('Shop the edit')}
             onPress={() => {
               setPlaying(false);
               const piece = current ?? CLOTHING_RAIL[0];
@@ -122,6 +127,7 @@ export function NativeClothingRail({ onBack }: Props) {
 }
 
 function PieceDetail({ piece, onClose }: { piece: ClothingPiece | null; onClose: () => void }) {
+  const t = useT();
   const insets = useSafeAreaInsets();
   const [face, setFace] = useState<'front' | 'back'>('front');
 
@@ -135,29 +141,29 @@ function PieceDetail({ piece, onClose }: { piece: ClothingPiece | null; onClose:
     <Modal visible={piece != null} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
       <View style={[styles.detail, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 16 }]}>
         <Pressable onPress={onClose} style={styles.close} accessibilityRole="button">
-          <Text style={styles.closeLabel}>Close</Text>
+          <Text style={styles.closeLabel}>{t('Close')}</Text>
         </Pressable>
         {uri ? <Image source={{ uri }} style={styles.detailPhoto} resizeMode="contain" /> : null}
         {piece ? (
           <View style={styles.detailCopy}>
             {piece.tag ? <Text style={styles.detailPrice}>{piece.tag}</Text> : null}
-            <Text style={styles.detailTitle}>{piece.name}</Text>
-            {piece.description ? <Text style={styles.detailBody}>{piece.description}</Text> : null}
+            <Text style={styles.detailTitle}>{t(piece.name)}</Text>
+            {piece.description ? <Text style={styles.detailBody}>{t(piece.description)}</Text> : null}
             {piece.details && piece.details.length > 0 ? (
               <View style={styles.chips}>
                 {piece.details.map((detail) => (
                   <View key={detail} style={styles.chip}>
-                    <Text style={styles.chipText}>{detail}</Text>
+                    <Text style={styles.chipText}>{t(detail)}</Text>
                   </View>
                 ))}
               </View>
             ) : null}
             <View style={styles.faces}>
               <Pressable onPress={() => setFace('front')} style={styles.face}>
-                <Text style={[styles.faceText, face === 'front' && styles.faceOn]}>Front</Text>
+                <Text style={[styles.faceText, face === 'front' && styles.faceOn]}>{t('Front')}</Text>
               </Pressable>
               <Pressable onPress={() => setFace('back')} style={styles.face}>
-                <Text style={[styles.faceText, face === 'back' && styles.faceOn]}>Back</Text>
+                <Text style={[styles.faceText, face === 'back' && styles.faceOn]}>{t('Back|side')}</Text>
               </Pressable>
             </View>
           </View>

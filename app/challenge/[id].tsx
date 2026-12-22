@@ -7,14 +7,17 @@ import { ProgressRing } from '@/components/ui/ProgressRing';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Screen } from '@/components/Screen';
 import { metersToKm, shortDate } from '@/lib/format';
+import { requestStepPermission } from '@/lib/steps';
 import { isHealthBackedChallenge, requestHealthPermissions } from '@/lib/health';
 import { getJoinedProgress, useChallengeStore } from '@/stores/challengeStore';
 import { useAuthStore } from '@/stores/authStore';
+import { useT } from '@/lib/i18n';
 
 const FALLBACK =
   'https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=900&q=80';
 
 export default function ChallengeDetailScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const challenge = useChallengeStore((s) => s.challenges.find((c) => c.id === id));
   const join = useChallengeStore((s) => s.join);
@@ -33,9 +36,9 @@ export default function ChallengeDetailScreen() {
     if (!healthBacked) return;
     const { completed } = await syncHealthProgress(userId);
     if (completed.length) {
-      setNote(`Unlocked: ${completed.map((c) => c.reward_title).join(', ')}`);
+      setNote(t('Unlocked: {0}', [completed.map((c) => t(c.reward_title)).join(', ')]));
     }
-  }, [healthBacked, syncHealthProgress, userId]);
+  }, [healthBacked, syncHealthProgress, userId, t]);
 
   useFocusEffect(
     useCallback(() => {
@@ -48,7 +51,7 @@ export default function ChallengeDetailScreen() {
   if (!challenge) {
     return (
       <Screen>
-        <Text className="text-xl font-bold text-ink">Challenge not found</Text>
+        <Text className="text-xl font-bold text-ink">{t('Challenge not found')}</Text>
       </Screen>
     );
   }
@@ -58,18 +61,19 @@ export default function ChallengeDetailScreen() {
       setBusy(true);
       setNote(null);
       if (healthBacked) {
-        const ok = await requestHealthPermissions();
-        if (!ok) {
+        const healthOk = await requestHealthPermissions();
+        const stepsOk = await requestStepPermission();
+        if (!healthOk && !stepsOk) {
           Alert.alert(
-            'Health access needed',
-            'Allow steps and distance in Settings so this challenge can count from zero after you join.',
+            t('Health access needed'),
+            t('Allow steps and distance in Settings so this challenge can count from zero after you join.'),
           );
         }
       }
       join(challenge.id, userId);
       if (healthBacked) {
         await refreshHealth();
-        setNote('Joined at 0. Walk or run — progress syncs from now.');
+        setNote(t('Joined at 0. Walk or run — progress syncs from now.'));
       }
     } finally {
       setBusy(false);
@@ -78,20 +82,26 @@ export default function ChallengeDetailScreen() {
 
   const participant = progress?.participant;
   const progressLabel = (() => {
-    if (!participant) return 'Not joined';
+    if (!participant) return t('Not joined');
     if (challenge.challenge_type === 'steps') {
-      return `${participant.progress_steps.toLocaleString()} / ${(challenge.required_steps ?? 0).toLocaleString()} steps`;
+      return t('{0} / {1} steps', [
+        participant.progress_steps.toLocaleString(),
+        (challenge.required_steps ?? 0).toLocaleString(),
+      ]);
     }
     if (challenge.challenge_type === 'total_distance') {
-      return `${metersToKm(participant.progress_distance_meters, 1)} / ${metersToKm(challenge.required_distance_meters ?? 0, 1)} km`;
+      return t('{0} / {1} km', [
+        metersToKm(participant.progress_distance_meters, 1),
+        metersToKm(challenge.required_distance_meters ?? 0, 1),
+      ]);
     }
-    return `Status: ${participant.status}`;
+    return t(`Status: ${participant.status}`);
   })();
 
   const badge =
     challenge.discount_percent != null && challenge.discount_percent > 0
-      ? `${challenge.discount_percent}% OFF`
-      : 'FREE';
+      ? t('{0}% OFF', [challenge.discount_percent])
+      : t('FREE');
 
   return (
     <Screen>
@@ -109,14 +119,12 @@ export default function ChallengeDetailScreen() {
           </View>
         </View>
         <View className="px-4 py-4">
-          <Text className="text-2xl font-black text-ink">{challenge.reward_title}</Text>
-          <Text className="mt-1 text-sm text-muted">{challenge.title}</Text>
+          <Text className="text-2xl font-black text-ink">{t(challenge.reward_title)}</Text>
+          <Text className="mt-1 text-sm text-muted">{t(challenge.title)}</Text>
           <Text className="mt-3 text-sm leading-5 text-ink">
-            {challenge.reward_description || challenge.description}
+            {t(challenge.reward_description || challenge.description)}
           </Text>
-          <Text className="mt-3 text-sm font-bold text-primary">
-            +{challenge.xp_reward || 100} XP when you finish
-          </Text>
+          <Text className="mt-3 text-sm font-bold text-primary">{t('+{0} XP when you finish', [challenge.xp_reward || 100])}</Text>
         </View>
       </GlassSurface>
 
@@ -128,9 +136,9 @@ export default function ChallengeDetailScreen() {
           label={`${Math.round((progress?.ratio ?? 0) * 100)}%`}
         />
         <View className="flex-1">
-          <Text className="font-extrabold text-ink">Your progress</Text>
+          <Text className="font-extrabold text-ink">{t('Your progress')}</Text>
           <Text className="mt-1 text-sm text-muted">{progressLabel}</Text>
-          <Text className="mt-1 text-sm text-muted">Ends {shortDate(challenge.end_date)}</Text>
+          <Text className="mt-1 text-sm text-muted">{t('Ends {0}', [shortDate(challenge.end_date)])}</Text>
         </View>
       </View>
       </GlassSurface>
@@ -139,13 +147,11 @@ export default function ChallengeDetailScreen() {
       <View className="mt-6">
       <GlassSurface radius={24}>
       <View className="p-4">
-        <Text className="font-extrabold text-ink">How to unlock</Text>
+        <Text className="font-extrabold text-ink">{t('How to unlock')}</Text>
         <Text className="mt-2 text-sm leading-5 text-muted">
-          {challenge.description}
+          {t(challenge.description)}
           {'\n\n'}
-          {healthBacked
-            ? 'Progress starts at 0 when you join. Health steps/km after join count.'
-            : 'Finish the GPS run goal in NomadRun to unlock the shop QR.'}
+          {healthBacked ? t('Progress starts at 0 when you join. Health steps/km after join count.') : t('Finish the GPS run goal in NomadRun to unlock the shop QR.')}
         </Text>
       </View>
       </GlassSurface>
@@ -156,19 +162,19 @@ export default function ChallengeDetailScreen() {
       <View className="mt-8 gap-3">
         {unlocked ? (
           <PrimaryButton
-            label="Show unlock QR"
+            label={t('Show unlock QR')}
             onPress={() => router.push(`/reward/${unlocked.id}`)}
           />
         ) : null}
         <PrimaryButton
-          label={progress ? 'Joined' : 'Join challenge'}
+          label={progress ? t('Joined') : t('Join challenge')}
           disabled={Boolean(progress) || busy}
           loading={busy && !progress}
           onPress={onJoin}
         />
         {progress && healthBacked ? (
           <PrimaryButton
-            label="Sync Health progress"
+            label={t('Sync Health progress')}
             variant="ghost"
             loading={busy}
             onPress={async () => {

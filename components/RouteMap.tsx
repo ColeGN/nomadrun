@@ -1,10 +1,19 @@
-import { useEffect, useRef } from 'react';
-import { StyleSheet, View } from 'react-native';
-import MapView, { Marker, Polyline, type Region } from 'react-native-maps';
+import { type ComponentType, useMemo } from 'react';
+import { Text, View } from 'react-native';
+import { isRunningInExpoGo } from 'expo';
+import type { Feature, FeatureCollection, Point } from 'geojson';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { colors } from '@/constants/theme';
+import { kmMarkersAlong } from '@/lib/directions';
 import { decodePolyline } from '@/lib/geo';
+import { isMapboxConfigured, type LngLat, type MapSceneProps } from '@/lib/mapbox';
 import type { GpsPoint } from '@/types';
+import { useT } from '@/lib/i18n';
+
+// Loaded on demand: importing the native map crashes Expo Go, and the real app does not need the web one.
+const MapScene: ComponentType<MapSceneProps> = isRunningInExpoGo()
+  ? require('./map/WebMapScene').default
+  : require('./map/NativeMapScene').default;
 
 type LatLng = { latitude: number; longitude: number };
 
@@ -26,30 +35,66 @@ type Props = {
   height?: number;
   interactive?: boolean;
   showUserLocation?: boolean;
-  fitKey?: string | number;
-  /**
-   * Insets for `fitToCoordinates`. Omit for the 36px default.
-   * Pass `null` to wait until overlay chrome has been measured.
-   */
-  edgePadding?: RouteMapEdgePadding | null;
+  /** Space covered by overlays, kept clear of the route and the Mapbox logo. */
+  edgePadding?: RouteMapEdgePadding;
+  /** Label the distance along the line. `auto` spaces the labels out on longer routes. */
+  kmMarkers?: 'auto' | 'every';
+  /** Dots where the route turns. */
+  turnCoordinates?: LatLng[];
+  /** Zoom to this place. Clearing it shows the whole route again. */
+  focus?: LatLng | null;
 };
 
-function regionFor(coords: LatLng[]): Region {
-  const lats = coords.map((c) => c.latitude);
-  const lngs = coords.map((c) => c.longitude);
-  const minLat = Math.min(...lats);
-  const maxLat = Math.max(...lats);
-  const minLng = Math.min(...lngs);
-  const maxLng = Math.max(...lngs);
-  const midLat = (minLat + maxLat) / 2;
-  const midLng = (minLng + maxLng) / 2;
-  const latDelta = Math.max((maxLat - minLat) * 1.45, 0.02);
-  const lngDelta = Math.max((maxLng - minLng) * 1.45, 0.02);
+/** Smallest distance shown from the middle to the edge, in degrees (about 130 m). */
+const MIN_HALF_SPAN = 0.0012;
+const NO_COORDS: LatLng[] = [];
+
+const position = (c: LatLng): LngLat => [c.longitude, c.latitude];
+
+function boundsOf(coords: LatLng[]) {
+  let [south, north, west, east] = [90, -90, 180, -180];
+  for (const { latitude, longitude } of coords) {
+    south = Math.min(south, latitude);
+    north = Math.max(north, latitude);
+    west = Math.min(west, longitude);
+    east = Math.max(east, longitude);
+  }
+  const lat = (south + north) / 2;
+  const lng = (west + east) / 2;
+  const halfLat = Math.max((north - south) / 2, MIN_HALF_SPAN);
+  const halfLng = Math.max((east - west) / 2, MIN_HALF_SPAN);
   return {
-    latitude: midLat,
-    longitude: midLng,
-    latitudeDelta: latDelta,
-    longitudeDelta: lngDelta,
+    ne: [lng + halfLng, lat + halfLat] as LngLat,
+    sw: [lng - halfLng, lat - halfLat] as LngLat,
+  };
+}
+
+function lineShape(coords: LatLng[]): FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features:
+      coords.length > 1
+        ? [
+            {
+              type: 'Feature',
+              properties: {},
+              geometry: { type: 'LineString', coordinates: coords.map(position) },
+            },
+          ]
+        : [],
+  };
+}
+
+function pointShape(items: { at: LatLng; label?: string; color?: string }[]): FeatureCollection {
+  return {
+    type: 'FeatureCollection',
+    features: items.map(
+      ({ at, ...properties }): Feature<Point> => ({
+        type: 'Feature',
+        properties,
+        geometry: { type: 'Point', coordinates: position(at) },
+      }),
+    ),
   };
 }
 
@@ -60,81 +105,89 @@ export function RouteMap({
   height = 180,
   interactive = false,
   showUserLocation = false,
-  fitKey,
-  edgePadding,
+  edgePadding = DEFAULT_ROUTE_EDGE_PADDING,
+  kmMarkers,
+  turnCoordinates = NO_COORDS,
+  focus,
 }: Props) {
-  const mapRef = useRef<MapView | null>(null);
-  const didFitPlanned = useRef<string | null>(null);
-  const paddingPending = edgePadding === null;
-  const padTop = edgePadding == null ? DEFAULT_ROUTE_EDGE_PADDING.top : edgePadding.top;
-  const padRight = edgePadding == null ? DEFAULT_ROUTE_EDGE_PADDING.right : edgePadding.right;
-  const padBottom = edgePadding == null ? DEFAULT_ROUTE_EDGE_PADDING.bottom : edgePadding.bottom;
-  const padLeft = edgePadding == null ? DEFAULT_ROUTE_EDGE_PADDING.left : edgePadding.left;
-
-  const trackCoords =
-    points && points.length
-      ? points.map((p) => ({ latitude: p.latitude, longitude: p.longitude }))
-      : decodePolyline(polyline ?? '');
-
-  const planned = plannedCoordinates ?? [];
-  const hasPlanned = planned.length > 1;
-
+  const t = useT();
+  const track = useMemo<LatLng[]>(
+    () => (points?.length ? points : decodePolyline(polyline ?? '')),
+    [points, polyline],
+  );
+  const planned = plannedCoordinates ?? NO_COORDS;
   // Prefer the full planned course for camera so live crumbs don't crop the route out.
-  const fitCoords = hasPlanned ? planned : trackCoords;
+  const course = planned.length > 1 ? planned : track;
 
-  useEffect(() => {
-    if (paddingPending || !fitCoords.length || !mapRef.current) return;
-    // When a planned route is shown, fit once per fitKey and padding — not on every GPS tick.
-    const fitToken = `${fitKey ?? 'planned'}:${padTop}:${padRight}:${padBottom}:${padLeft}`;
-    if (hasPlanned) {
-      if (didFitPlanned.current === fitToken) return;
-      didFitPlanned.current = fitToken;
-    }
-    mapRef.current.fitToCoordinates(fitCoords, {
-      edgePadding: { top: padTop, right: padRight, bottom: padBottom, left: padLeft },
-      animated: true,
-    });
-  }, [paddingPending, fitKey, hasPlanned, fitCoords.length, padTop, padRight, padBottom, padLeft]);
+  const bounds = useMemo(() => boundsOf(focus ? [focus] : course), [focus, course]);
+  const plannedShape = useMemo(() => lineShape(planned), [planned]);
+  const trackShape = useMemo(() => lineShape(track), [track]);
+  const turnShape = useMemo(
+    () => pointShape(turnCoordinates.map((at) => ({ at }))),
+    [turnCoordinates],
+  );
+  const kmShape = useMemo(() => {
+    const every = kmMarkers ? kmMarkersAlong(course, 1) : [];
+    const spacing = kmMarkers === 'every' || every.length <= 6 ? 1 : every.length <= 12 ? 2 : 5;
+    return pointShape(
+      every
+        .filter((m) => m.km % spacing === 0)
+        .map((m) => ({ at: m.coordinate, label: t('{0} km', [m.km]) })),
+    );
+  }, [kmMarkers, course, t]);
+  const endsShape = useMemo(() => {
+    if (!course.length) return pointShape([]);
+    const start = course[0];
+    const end = course[course.length - 1];
+    const closed = end.latitude === start.latitude && end.longitude === start.longitude;
+    return pointShape([
+      { at: start, label: t('Start'), color: colors.primary },
+      ...(closed ? [] : [{ at: end, label: t('Finish'), color: colors.secondary }]),
+    ]);
+  }, [course, t]);
+  const focusShape = useMemo(() => pointShape(focus ? [{ at: focus }] : []), [focus]);
 
-  if (!fitCoords.length) {
-    return <GlassSurface radius={16} style={{ height }}><View style={{ height }} /></GlassSurface>;
+  const shapes = useMemo(
+    () => ({
+      planned: plannedShape,
+      track: trackShape,
+      turns: turnShape,
+      ends: endsShape,
+      km: kmShape,
+      focus: focusShape,
+    }),
+    [plannedShape, trackShape, turnShape, endsShape, kmShape, focusShape],
+  );
+
+  if (!course.length || !isMapboxConfigured) {
+    return (
+      <GlassSurface radius={16} style={{ height }}>
+        <View style={{ height }} className="items-center justify-center px-4">
+          {course.length ? (
+            <Text className="text-center text-xs text-muted">
+              {__DEV__ ? t('Add EXPO_PUBLIC_MAPBOX_TOKEN (starts with pk.) to .env and restart Expo.') : t('Map unavailable')}
+            </Text>
+          ) : null}
+        </View>
+      </GlassSurface>
+    );
   }
 
-  const start = planned[0] ?? trackCoords[0];
-  const end = planned[planned.length - 1] ?? trackCoords[trackCoords.length - 1];
+  // Mapbox requires its logo and attribution to stay visible, so keep them above any overlay.
+  const ornamentBottom = Math.max(8, edgePadding.bottom - DEFAULT_ROUTE_EDGE_PADDING.bottom + 8);
 
   return (
     <View className="overflow-hidden rounded-2xl" style={{ height }}>
-      <MapView
-        ref={mapRef}
-        style={StyleSheet.absoluteFill}
-        scrollEnabled={interactive}
-        zoomEnabled={interactive}
-        pitchEnabled={false}
-        rotateEnabled={false}
-        showsUserLocation={showUserLocation}
-        initialRegion={regionFor(fitCoords)}
-        customMapStyle={darkMap}
-      >
-        {planned.length > 1 ? (
-          <Polyline coordinates={planned} strokeColor={`${colors.secondary}AA`} strokeWidth={4} />
-        ) : null}
-        {trackCoords.length > 1 ? (
-          <Polyline coordinates={trackCoords} strokeColor={colors.primary} strokeWidth={5} />
-        ) : null}
-        {start ? <Marker coordinate={start} pinColor={colors.primary} title="Start" /> : null}
-        {end && (end.latitude !== start?.latitude || end.longitude !== start?.longitude) ? (
-          <Marker coordinate={end} pinColor={colors.secondary} title="Finish" />
-        ) : null}
-      </MapView>
+      <MapScene
+        // Fit the route again when the map changes size.
+        key={height}
+        shapes={shapes}
+        bounds={bounds}
+        padding={edgePadding}
+        ornamentBottom={ornamentBottom}
+        interactive={interactive}
+        showUserLocation={showUserLocation}
+      />
     </View>
   );
 }
-
-const darkMap = [
-  { elementType: 'geometry', stylers: [{ color: '#1C1D26' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#8B8E9A' }] },
-  { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#2A2B36' }] },
-  { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#0B0B0F' }] },
-  { featureType: 'poi.park', elementType: 'geometry', stylers: [{ color: '#15161C' }] },
-];

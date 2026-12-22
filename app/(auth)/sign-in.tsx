@@ -8,12 +8,14 @@ import { ActivityIndicator, Platform, Pressable, Text, View } from 'react-native
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { colors } from '@/constants/theme';
+import { useT } from '@/lib/i18n';
 
 /**
  * Hosted Clerk Account Portal (works in Expo Go + dev builds).
  * Native AuthView requires a rebuilt binary with @clerk/expo-native-components pods.
  */
 export default function SignInScreen() {
+  const t = useT();
   const { isLoaded, isSignedIn } = useAuth({ treatPendingAsSignedOut: false });
   const { startHostedAuth } = useHostedAuth();
   const [loading, setLoading] = useState(false);
@@ -37,7 +39,7 @@ export default function SignInScreen() {
       setError(null);
       await startHostedAuth({ mode });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Sign-in failed');
+      setError(e instanceof Error ? e.message : t('Sign-in failed'));
     } finally {
       setLoading(false);
     }
@@ -46,19 +48,17 @@ export default function SignInScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: 'transparent' }}>
       <Pressable onPress={() => router.back()} style={{ paddingHorizontal: 20, paddingVertical: 8 }}>
-        <Text style={{ color: colors.muted, fontWeight: '600' }}>← Back</Text>
+        <Text style={{ color: colors.muted, fontWeight: '600' }}>{t('← Back')}</Text>
       </Pressable>
 
       <View style={{ flex: 1, paddingHorizontal: 24, justifyContent: 'center', gap: 12 }}>
-        <Text style={{ color: colors.ink, fontSize: 32, fontWeight: '900' }}>Sign in</Text>
-        <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 22, marginBottom: 12 }}>
-          Continue with Apple, Google, or an email code. Enable those methods in the Clerk Dashboard.
-        </Text>
+        <Text style={{ color: colors.ink, fontSize: 32, fontWeight: '900' }}>{t('Sign in')}</Text>
+        <Text style={{ color: colors.muted, fontSize: 16, lineHeight: 22, marginBottom: 12 }}>{t('Continue with Apple, Google, or an email code. Enable those methods in the Clerk Dashboard.')}</Text>
 
         {Platform.OS === 'ios' ? <AppleSignInButton /> : null}
-        <PrimaryButton label="Sign in" onPress={() => openAuth('sign-in')} loading={loading} />
+        <PrimaryButton label={t('Sign in')} onPress={() => openAuth('sign-in')} loading={loading} />
         <PrimaryButton
-          label="Create account"
+          label={t('Create account')}
           variant="ghost"
           onPress={() => openAuth('sign-up')}
           loading={loading}
@@ -73,6 +73,7 @@ export default function SignInScreen() {
 }
 
 function AppleSignInButton() {
+  const t = useT();
   const { startAppleAuthenticationFlow } = useSignInWithApple();
   const [available, setAvailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +94,7 @@ function AppleSignInButton() {
     } catch (e) {
       const code = typeof e === 'object' && e && 'code' in e ? String(e.code) : '';
       if (code === 'ERR_REQUEST_CANCELED' || code === 'ERR_CANCELED') return;
-      setError(e instanceof Error ? e.message : 'Apple sign-in failed');
+      setError(e instanceof Error ? e.message : t('Apple sign-in failed'));
     }
   };
 

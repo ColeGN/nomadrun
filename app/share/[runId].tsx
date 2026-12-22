@@ -11,8 +11,10 @@ import { useAuthStore } from '@/stores/authStore';
 import { useChallengeStore } from '@/stores/challengeStore';
 import { useRunStore } from '@/stores/runStore';
 import type { LocalRunDraft } from '@/types';
+import { useT } from '@/lib/i18n';
 
 export default function ShareScreen() {
+  const t = useT();
   const { runId } = useLocalSearchParams<{ runId: string }>();
   const historyRun = useRunStore((s) => s.history.find((r) => r.id === runId));
   const profile = useAuthStore((s) => s.profile);
@@ -51,9 +53,9 @@ export default function ShareScreen() {
   if (!run) {
     return (
       <Screen>
-        <Text className="text-xl font-bold text-ink">Nothing to share</Text>
+        <Text className="text-xl font-bold text-ink">{t('Nothing to share')}</Text>
         <View className="mt-6">
-          <PrimaryButton label="Done" onPress={() => router.replace('/(tabs)')} />
+          <PrimaryButton label={t('Done')} onPress={() => router.replace('/(tabs)')} />
         </View>
       </Screen>
     );
@@ -63,24 +65,22 @@ export default function ShareScreen() {
 
   return (
     <Screen>
-      <Text className="text-3xl font-black text-ink">Instagram Story</Text>
-      <Text className="mt-2 text-muted">
-        Optional share. Weekly prize draw badge for story posters coming with live partners.
-      </Text>
+      <Text className="text-3xl font-black text-ink">{t('Instagram Story')}</Text>
+      <Text className="mt-2 text-muted">{t('Optional share. Weekly prize draw badge for story posters coming with live partners.')}</Text>
 
       <View className="mt-6 items-center">
         <ShareCard
           cardRef={cardRef}
           run={run}
           runnerName={profile?.full_name ?? 'Nomad Runner'}
-          challengeName={reward?.reward_title}
-          rewardLabel={reward ? `${reward.partner_name} · ${reward.reward_title}` : undefined}
+          challengeName={reward ? t(reward.reward_title) : undefined}
+          rewardLabel={reward ? `${reward.partner_name} · ${t(reward.reward_title)}` : undefined}
         />
       </View>
 
       <View className="mt-8 gap-3">
         <PrimaryButton
-          label="Share story image"
+          label={t('Share story image')}
           loading={busy}
           onPress={async () => {
             try {
@@ -94,7 +94,7 @@ export default function ShareScreen() {
               if (await Sharing.isAvailableAsync()) {
                 await Sharing.shareAsync(uri, {
                   mimeType: 'image/png',
-                  dialogTitle: 'Share to Instagram Stories',
+                  dialogTitle: t('Share to Instagram Stories'),
                 });
               }
             } finally {
@@ -102,7 +102,7 @@ export default function ShareScreen() {
             }
           }}
         />
-        <PrimaryButton label="Skip for now" variant="ghost" onPress={() => router.replace('/(tabs)')} />
+        <PrimaryButton label={t('Skip for now')} variant="ghost" onPress={() => router.replace('/(tabs)')} />
       </View>
     </Screen>
   );

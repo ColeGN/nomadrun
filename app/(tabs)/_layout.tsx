@@ -2,8 +2,10 @@ import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { colors } from '@/constants/theme';
+import { useT } from '@/lib/i18n';
 
 export default function TabsLayout() {
+  const t = useT();
   return (
     <Tabs
       screenOptions={() => {
@@ -38,7 +40,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: t('Home'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="home-outline" size={size} color={(color as string) || colors.muted} />
           ),
@@ -47,7 +49,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="community"
         options={{
-          title: 'Community',
+          title: t('Community'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="people-outline" size={size} color={(color as string) || colors.muted} />
           ),
@@ -56,7 +58,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="rewards"
         options={{
-          title: 'Rewards',
+          title: t('Rewards'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="qr-code-outline" size={size} color={(color as string) || colors.muted} />
           ),
@@ -65,7 +67,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
+          title: t('Profile'),
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person-outline" size={size} color={(color as string) || colors.muted} />
           ),

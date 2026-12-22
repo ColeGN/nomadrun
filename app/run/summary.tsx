@@ -13,6 +13,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useChallengeStore } from '@/stores/challengeStore';
 import { useRunStore } from '@/stores/runStore';
 import type { PostVisibility } from '@/types';
+import { useT } from '@/lib/i18n';
 
 const VISIBILITY: { value: PostVisibility; label: string }[] = [
   { value: 'public', label: 'Public' },
@@ -22,6 +23,7 @@ const VISIBILITY: { value: PostVisibility; label: string }[] = [
 ];
 
 export default function RunSummaryScreen() {
+  const t = useT();
   const draft = useRunStore((s) => s.draft);
   const error = useRunStore((s) => s.error);
   const saveDraft = useRunStore((s) => s.saveDraft);
@@ -39,10 +41,10 @@ export default function RunSummaryScreen() {
   if (!draft) {
     return (
       <Screen>
-        <Text className="text-2xl font-black text-ink">No run to review</Text>
-        {error ? <Text className="mt-3 text-danger">{error}</Text> : null}
+        <Text className="text-2xl font-black text-ink">{t('No run to review')}</Text>
+        {error ? <Text className="mt-3 text-danger">{t(error)}</Text> : null}
         <View className="mt-6">
-          <PrimaryButton label="Back home" onPress={() => router.replace('/(tabs)')} />
+          <PrimaryButton label={t('Back home')} onPress={() => router.replace('/(tabs)')} />
         </View>
       </Screen>
     );
@@ -50,56 +52,57 @@ export default function RunSummaryScreen() {
 
   return (
     <Screen>
-      <Text className="text-3xl font-black text-ink">Review run</Text>
-      <Text className="mt-2 text-muted">
-        Check stats before saving. Choose who can see this post.
-      </Text>
+      <Text className="text-3xl font-black text-ink">{t('Review run')}</Text>
+      <Text className="mt-2 text-muted">{t('Check stats before saving. Choose who can see this post.')}</Text>
 
       <View className="mt-6 flex-row gap-3">
-        <RunStatCard label="Distance" value={`${metersToKm(draft.distanceMeters)} km`} large />
-        <RunStatCard label="Time" value={formatDuration(draft.durationSeconds)} large />
+        <RunStatCard label={t('Distance')} value={t('{0} km', [metersToKm(draft.distanceMeters)])} large />
+        <RunStatCard label={t('Time')} value={formatDuration(draft.durationSeconds)} large />
       </View>
       <View className="mt-3 flex-row gap-3">
-        <RunStatCard label="Avg pace" value={`${formatPace(draft.averagePaceSecondsPerKm)}/km`} />
-        <RunStatCard label="Best" value={`${formatPace(draft.bestPaceSecondsPerKm)}/km`} />
-        <RunStatCard label="Cal" value={`${draft.calories}`} />
+        <RunStatCard label={t('Avg pace')} value={t('{0}/km', [formatPace(draft.averagePaceSecondsPerKm)])} />
+        <RunStatCard label={t('Best')} value={t('{0}/km', [formatPace(draft.bestPaceSecondsPerKm)])} />
+        <RunStatCard label={t('Cal')} value={`${draft.calories}`} />
       </View>
+      {draft.steps != null ? (
+        <View className="mt-3 flex-row gap-3">
+          <RunStatCard label={t('Steps')} value={draft.steps.toLocaleString()} />
+        </View>
+      ) : null}
 
       <View className="mt-6">
-        <RouteMap points={draft.gpsPoints} polyline={draft.routePolyline} height={200} interactive />
+        <RouteMap points={draft.gpsPoints} polyline={draft.routePolyline} height={200} interactive kmMarkers="auto" />
       </View>
 
-      <Text className="mb-2 mt-6 text-sm font-bold text-ink">Splits</Text>
+      <Text className="mb-2 mt-6 text-sm font-bold text-ink">{t('Splits')}</Text>
       {draft.splits.length === 0 ? (
-        <Text className="text-muted">Under 1 km — no full splits yet.</Text>
+        <Text className="text-muted">{t('Under 1 km — no full splits yet.')}</Text>
       ) : (
         draft.splits.map((s) => (
-          <Text key={s.km} className="text-sm text-muted">
-            Km {s.km}: {formatPace(s.paceSecondsPerKm)}/km
-          </Text>
+          <Text key={s.km} className="text-sm text-muted">{t('Km {0}: {1}/km', [s.km, formatPace(s.paceSecondsPerKm)])}</Text>
         ))
       )}
 
-      <Text className="mb-2 mt-6 text-xs font-semibold uppercase text-muted">Caption</Text>
+      <Text className="mb-2 mt-6 text-xs font-semibold uppercase text-muted">{t('Caption')}</Text>
       <GlassSurface radius={16}>
       <TextInput
         value={caption}
         onChangeText={setCaption}
-        placeholder="How did it feel?"
+        placeholder={t('How did it feel?')}
         placeholderTextColor={colors.muted}
         className="px-4 py-3 text-ink"
         style={{ color: colors.ink }}
       />
       </GlassSurface>
 
-      <Text className="mb-2 mt-6 text-xs font-semibold uppercase text-muted">Who can see this</Text>
+      <Text className="mb-2 mt-6 text-xs font-semibold uppercase text-muted">{t('Who can see this')}</Text>
       <View className="flex-row flex-wrap gap-2">
         {VISIBILITY.map((opt) => {
           const active = visibility === opt.value;
           return (
             <GlassChip
               key={opt.value}
-              label={opt.label}
+              label={t(opt.label)}
               active={active}
               onPress={() => setVisibility(opt.value)}
             />
@@ -108,11 +111,11 @@ export default function RunSummaryScreen() {
       </View>
 
       {status ? <Text className="mt-3 text-sm text-primary">{status}</Text> : null}
-      {error ? <Text className="mt-3 text-sm text-danger">{error}</Text> : null}
+      {error ? <Text className="mt-3 text-sm text-danger">{t(error)}</Text> : null}
 
       <View className="mt-6 gap-3">
         <PrimaryButton
-          label="Save run"
+          label={t('Save run')}
           loading={saving}
           onPress={async () => {
             try {
@@ -126,19 +129,19 @@ export default function RunSummaryScreen() {
               if (completed.length) {
                 const xpGain = completed.reduce((s, c) => s + (c.xp_reward || 100), 0);
                 setStatus(
-                  `Challenge done · +${xpGain} XP · ${newRewards.length} reward QR unlocked`,
+                  t('Challenge done · +{0} XP · {1} reward QR unlocked', [xpGain, newRewards.length]),
                 );
               }
               router.replace(`/share/${saved.id}`);
             } catch (e) {
-              setStatus(e instanceof Error ? e.message : 'Save failed');
+              setStatus(t(e instanceof Error ? e.message : 'Save failed'));
             } finally {
               setSaving(false);
             }
           }}
         />
         <PrimaryButton
-          label="Discard"
+          label={t('Discard')}
           variant="ghost"
           onPress={async () => {
             await discard();

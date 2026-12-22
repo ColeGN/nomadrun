@@ -4,10 +4,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { Avatar } from '@/components/Avatar';
 import { colors } from '@/constants/theme';
+import { clockLabel } from '@/lib/format';
 import { getTodayActivity } from '@/lib/health';
 import {
   buildNotices,
-  clockLabel,
   filterNotices,
   timeAgoLabel,
   type AppNotice,
@@ -17,8 +17,10 @@ import { useAuthStore } from '@/stores/authStore';
 import { useChallengeStore } from '@/stores/challengeStore';
 import { useRunStore } from '@/stores/runStore';
 import { useSocialStore } from '@/stores/socialStore';
+import { useT } from '@/lib/i18n';
 
 export function useAppNotices() {
+  const t = useT();
   const profile = useAuthStore((s) => s.profile);
   const meId = useAuthStore((s) => s.sessionUserId) ?? profile?.id ?? 'demo-user';
   const history = useRunStore((s) => s.history);
@@ -46,6 +48,7 @@ export function useAppNotices() {
   }, []);
 
   const items = useMemo(
+    // Notices are written in the current language, so rebuild them when it changes.
     () =>
       buildNotices({
         meId,
@@ -74,6 +77,7 @@ export function useAppNotices() {
       readIds,
       getPeople,
       getFeed,
+      t,
     ],
   );
 
@@ -87,13 +91,14 @@ export function useAppNotices() {
 }
 
 export function NotificationBell() {
+  const t = useT();
   const { unread } = useAppNotices();
 
   return (
     <Pressable
       onPress={() => router.push('/notifications')}
       accessibilityRole="button"
-      accessibilityLabel="Notifications"
+      accessibilityLabel={t('Notifications')}
       className="h-10 w-10 items-center justify-center"
     >
       <Ionicons name="notifications-outline" size={22} color={colors.ink} />
@@ -112,6 +117,7 @@ function openNotice(notice: AppNotice, markRead: (id: string) => void) {
 }
 
 export function NotificationsMenu() {
+  const t = useT();
   const { items, markRead, markAll, respond } = useAppNotices();
   const [tab, setTab] = useState<NoticeTab>('all');
   const verified = items.filter((item) => item.kind === 'follow' || item.kind === 'like').length;
@@ -121,18 +127,18 @@ export function NotificationsMenu() {
   return (
     <View>
       <View className="flex-row items-center justify-between">
-        <Text className="text-xl font-black text-ink">Your notifications</Text>
+        <Text className="text-xl font-black text-ink">{t('Your notifications')}</Text>
         <View className="flex-row">
           <Pressable
             onPress={() => markAll()}
-            accessibilityLabel="Mark all read"
+            accessibilityLabel={t('Mark all read')}
             className="h-10 w-10 items-center justify-center"
           >
             <Ionicons name="checkmark-done-outline" size={22} color={colors.muted} />
           </Pressable>
           <Pressable
             onPress={() => router.push('/profile/settings')}
-            accessibilityLabel="Notification settings"
+            accessibilityLabel={t('Notification settings')}
             className="h-10 w-10 items-center justify-center"
           >
             <Ionicons name="settings-outline" size={20} color={colors.muted} />
@@ -141,9 +147,9 @@ export function NotificationsMenu() {
       </View>
 
       <View className="mt-4 flex-row gap-2">
-        <TabChip label="View all" count={items.length} active={tab === 'all'} onPress={() => setTab('all')} />
-        <TabChip label="Verified" count={verified} active={tab === 'verified'} onPress={() => setTab('verified')} />
-        <TabChip label="Mentions" count={mentions} active={tab === 'mentions'} onPress={() => setTab('mentions')} />
+        <TabChip label={t('View all')} count={items.length} active={tab === 'all'} onPress={() => setTab('all')} />
+        <TabChip label={t('Verified')} count={verified} active={tab === 'verified'} onPress={() => setTab('verified')} />
+        <TabChip label={t('Mentions')} count={mentions} active={tab === 'mentions'} onPress={() => setTab('mentions')} />
       </View>
 
       <View className="mt-4">
@@ -152,7 +158,7 @@ export function NotificationsMenu() {
             <View className="rounded-full bg-surface p-4">
               <Ionicons name="notifications-off-outline" size={24} color={colors.muted} />
             </View>
-            <Text className="mt-3 text-sm font-semibold text-muted">No notifications yet.</Text>
+            <Text className="mt-3 text-sm font-semibold text-muted">{t('No notifications yet.')}</Text>
           </View>
         ) : (
           visible.map((notice, index) => (
@@ -222,6 +228,7 @@ function NoticeRow({
   onAccept?: () => void;
   onDecline?: () => void;
 }) {
+  const t = useT();
   return (
     <View className={`flex-row gap-3 py-4 ${divider ? 'border-b border-dashed border-border' : ''}`}>
       <Avatar uri={notice.avatarUrl} name={notice.name} size={44} />
@@ -248,10 +255,10 @@ function NoticeRow({
         {onAccept && onDecline ? (
           <View className="mt-2 flex-row gap-2">
             <Pressable onPress={onDecline} className="rounded-full border border-border px-3 py-1.5">
-              <Text className="text-xs font-bold text-ink">Decline</Text>
+              <Text className="text-xs font-bold text-ink">{t('Decline')}</Text>
             </Pressable>
             <Pressable onPress={onAccept} className="rounded-full bg-primary px-3 py-1.5">
-              <Text className="text-xs font-bold text-bg">Accept</Text>
+              <Text className="text-xs font-bold text-bg">{t('Accept')}</Text>
             </Pressable>
           </View>
         ) : null}
