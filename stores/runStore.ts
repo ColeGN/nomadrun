@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { validateRunGps, isDuplicateRun } from '@/lib/antiCheat';
 import { bestPaceFromSplits, encodePolyline } from '@/lib/geo';
+import { useAuthStore } from '@/stores/authStore';
 import { getLocalRuns, upsertLocalRun } from '@/lib/storage';
 import type { SuggestedRoute } from '@/lib/routes';
 import { computeSplits, tracking, type TrackingSnapshot } from '@/src/tracking';
@@ -81,6 +82,17 @@ function toDraft(
   };
 }
 
+/** Everything the runner has run: the profile total plus the runs saved on this phone. */
+function totalKm(history: LocalRunDraft[], profile = useAuthStore.getState().profile) {
+  const saved = history.reduce((sum, run) => sum + run.distanceMeters, 0);
+  return ((profile?.total_distance_meters ?? 0) + saved) / 1000;
+}
+
+export function useTotalKm() {
+  const profile = useAuthStore((s) => s.profile);
+  return totalKm(useRunStore((s) => s.history), profile);
+}
+
 /** Connects the outdoor run screens to the tracking engine, which owns all measurements. */
 export const useRunStore = create<RunState>((set, get) => ({
   phase: 'idle',
@@ -155,6 +167,8 @@ export const useRunStore = create<RunState>((set, get) => ({
     };
     await upsertLocalRun(finalDraft);
     await tracking.reset();
+    const km = totalKm(history);
+    useAuthStore.getState().checkRankUp(km, km + finalDraft.distanceMeters / 1000);
     set({
       history: [finalDraft, ...history],
       phase: 'idle',

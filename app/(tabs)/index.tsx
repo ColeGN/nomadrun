@@ -13,6 +13,7 @@ import { getTodayActivity, type HealthActivity } from '@/lib/health';
 import { requestStepPermission } from '@/lib/steps';
 import { getJoinedProgress, useChallengeStore } from '@/stores/challengeStore';
 import { useAuthStore } from '@/stores/authStore';
+import { useTotalKm } from '@/stores/runStore';
 import { useSocialStore } from '@/stores/socialStore';
 import { useT } from '@/lib/i18n';
 
@@ -47,6 +48,7 @@ export default function HomeScreen() {
   );
 
   const xp = profile?.xp ?? 0;
+  const totalKm = useTotalKm();
 
   useEffect(() => {
     void hydrateSocial();
@@ -70,10 +72,10 @@ export default function HomeScreen() {
         <NotificationBell />
       </View>
       <Text className="mt-2 text-3xl font-black text-ink">{t('Hey {0}', [profile?.full_name?.split(' ')[0] ?? t('Runner')])}</Text>
-      <Text className="mt-1 text-muted">{t('Posts + challenges · climb the ranks with XP')}</Text>
+      <Text className="mt-1 text-muted">{t('Posts + challenges · every km lifts your rank')}</Text>
 
       <View className="mt-5">
-        <RankCard xp={xp} streak={profile?.current_streak ?? 0} />
+        <RankCard km={totalKm} xp={xp} streak={profile?.current_streak ?? 0} />
       </View>
 
       <View className="mt-4 flex-row gap-3">
@@ -131,18 +133,13 @@ export default function HomeScreen() {
       </View>
 
       <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">{t('Challenge deals')}</Text>
-      <Text className="mb-4 text-sm text-muted">{t('Finish one → shop QR + XP. Hit the next XP tier to rank up and unlock a badge.')}</Text>
+      <Text className="mb-4 text-sm text-muted">{t('Finish one → shop QR + XP.')}</Text>
       <ChallengeDeals
         challenges={challenges}
         progressOf={(id) => getJoinedProgress(id, userId)?.ratio ?? 0}
       />
 
-      <RankUpModal
-        visible={Boolean(lastRankUp)}
-        rankId={lastRankUp?.rankId ?? 'aravt'}
-        title={t(lastRankUp?.title ?? '')}
-        onClose={clearRankUp}
-      />
+      <RankUpModal rank={lastRankUp} onClose={clearRankUp} />
     </Screen>
   );
 }

@@ -42,6 +42,16 @@ export function shortDate(iso: string) {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
+/** Day, month and year: "22 Dec 2026", "2026.12.22". */
+export function fullDate(iso: string) {
+  const date = new Date(iso);
+  const day = date.getDate();
+  if (isMongolian()) {
+    return [date.getFullYear(), date.getMonth() + 1, day].map((n) => String(n).padStart(2, '0')).join('.');
+  }
+  return `${day} ${date.toLocaleDateString('en-US', { month: 'short' })} ${date.getFullYear()}`;
+}
+
 /** Weekday and time: "Tue 7:30 AM", "Мя 07:30". */
 export function clockLabel(iso: string) {
   const date = new Date(iso);

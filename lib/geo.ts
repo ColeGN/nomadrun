@@ -25,6 +25,26 @@ export function distanceFromPoints(points: GpsPoint[]) {
   return total;
 }
 
+/** Height changes smaller than this are GPS noise. */
+const CLIMB_STEP_M = 4;
+
+/** Total metres climbed, or null when the phone recorded no height. */
+export function elevationGain(points: GpsPoint[]): number | null {
+  const heights = points.flatMap((p) => (p.altitude == null ? [] : [p.altitude]));
+  if (heights.length < 2) return null;
+  let gain = 0;
+  let low = heights[0];
+  let high = heights[0];
+  for (const height of heights) {
+    if (height > high) high = height;
+    else if (high - height >= CLIMB_STEP_M) {
+      if (high - low >= CLIMB_STEP_M) gain += high - low;
+      low = high = height;
+    } else if (height < low) low = high = height;
+  }
+  return high - low >= CLIMB_STEP_M ? gain + high - low : gain;
+}
+
 export function bestPaceFromSplits(splits: KmSplit[]) {
   if (!splits.length) return 0;
   return Math.min(...splits.map((s) => s.paceSecondsPerKm));

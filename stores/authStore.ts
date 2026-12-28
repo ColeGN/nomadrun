@@ -1,10 +1,5 @@
 import { create } from 'zustand';
-import {
-  badgesUnlockedAtXp,
-  newlyUnlockedBadges,
-  progressToNextRank,
-  rankFromXp,
-} from '@/lib/ranks';
+import { rankUpBetween, type RankTier } from '@/lib/ranks';
 import { DEMO_PROFILE } from '@/lib/seed';
 import { getDemoSession, setDemoSession } from '@/lib/storage';
 import type {
@@ -60,8 +55,10 @@ type AuthState = {
     bio?: string;
   }) => Promise<void>;
   updateProfile: (updates: ProfileUpdates) => Promise<void>;
-  addXp: (amount: number) => Promise<{ xp: number; rankedUp: boolean; newBadges: string[] }>;
-  lastRankUp: { rankId: string; title: string; badgeLabel: string } | null;
+  addXp: (amount: number) => Promise<void>;
+  /** Shows the rank-up screen when a run takes the total past a rank. */
+  checkRankUp: (prevKm: number, nextKm: number) => void;
+  lastRankUp: RankTier | null;
   clearRankUp: () => void;
   clearLocalSession: () => Promise<void>;
 };
@@ -85,9 +82,6 @@ function normalizeProfile(raw: Partial<Profile> & Pick<Profile, 'id'>): Profile 
     banner_media_uri: raw.banner_media_uri ?? null,
     banner_media_kind: raw.banner_media_kind ?? null,
     xp: typeof raw.xp === 'number' ? raw.xp : DEMO_PROFILE.xp,
-    rank_badges: Array.isArray(raw.rank_badges)
-      ? raw.rank_badges
-      : badgesUnlockedAtXp(typeof raw.xp === 'number' ? raw.xp : DEMO_PROFILE.xp),
     avatar_url: raw.avatar_url ?? null,
   };
 }
@@ -120,7 +114,6 @@ function buildProfile(userId: string, hint?: ClerkUserHint, existing?: Profile |
     experience_level: 'beginner',
     preferred_distance_km: 5,
     xp: 0,
-    rank_badges: [],
     total_distance_meters: 0,
     total_runs: 0,
     current_streak: 0,
@@ -198,26 +191,15 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
   addXp: async (amount) => {
     const { sessionUserId, profile } = get();
-    if (!sessionUserId || !profile || amount <= 0) {
-      return { xp: profile?.xp ?? 0, rankedUp: false, newBadges: [] };
-    }
-    const prevXp = profile.xp;
-    const nextXp = prevXp + amount;
-    const unlocked = newlyUnlockedBadges(prevXp, nextXp);
-    const badgeIds = Array.from(
-      new Set([...(profile.rank_badges ?? []), ...unlocked.map((u) => u.id)]),
-    );
-    const next = normalizeProfile({ ...profile, xp: nextXp, rank_badges: badgeIds });
+    if (!sessionUserId || !profile || amount <= 0) return;
+    const next = normalizeProfile({ ...profile, xp: profile.xp + amount });
     await setDemoSession({ profile: next });
-    const rankedUp = unlocked.length > 0;
-    const top = unlocked[unlocked.length - 1];
-    set({
-      profile: next,
-      lastRankUp: rankedUp
-        ? { rankId: top.id, title: top.title, badgeLabel: top.badgeLabel }
-        : get().lastRankUp,
-    });
-    return { xp: nextXp, rankedUp, newBadges: unlocked.map((u) => u.id) };
+    set({ profile: next });
+  },
+
+  checkRankUp: (prevKm, nextKm) => {
+    const rank = rankUpBetween(prevKm, nextKm);
+    if (rank) set({ lastRankUp: rank });
   },
 
   clearRankUp: () => set({ lastRankUp: null }),
@@ -227,11 +209,3 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({ sessionUserId: null, profile: null, lastRankUp: null });
   },
 }));
-
-export function levelFromXp(xp: number) {
-  return rankFromXp(xp).title;
-}
-
-export function xpProgressInLevel(xp: number) {
-  return progressToNextRank(xp);
-}

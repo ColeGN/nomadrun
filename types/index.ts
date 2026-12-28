@@ -84,8 +84,6 @@ export type Profile = {
   banner_media_kind: BannerMediaKind | null;
   /** Experience points earned from completed challenges. */
   xp: number;
-  /** Rank badge ids unlocked as XP crosses tiers. */
-  rank_badges: string[];
   total_distance_meters: number;
   total_runs: number;
   current_streak: number;
@@ -173,6 +171,7 @@ export type FeedPost = RunRecord & {
   liked_by_me: boolean;
   comments_count: number;
   challenge_badges: string[];
+  elevation_gain_meters?: number;
   visibility?: PostVisibility;
 };
 
@@ -202,6 +201,8 @@ export type PublicRunner = {
   current_streak: number;
   challenges_completed: number;
   total_runs: number;
+  /** All distance ever run, which decides the rank. */
+  total_km: number;
   /** Private accounts only share activity with followers/friends. */
   is_private?: boolean;
 };

@@ -132,7 +132,7 @@ export default function RunSummaryScreen() {
                   t('Challenge done · +{0} XP · {1} reward QR unlocked', [xpGain, newRewards.length]),
                 );
               }
-              router.replace(`/share/${saved.id}`);
+              router.replace(`/share/${saved.id}?from=run`);
             } catch (e) {
               setStatus(t(e instanceof Error ? e.message : 'Save failed'));
             } finally {

@@ -1,92 +1,75 @@
-import { colors } from '@/constants/theme';
-
 export type RankId = 'aravt' | 'zuut' | 'myangat' | 'tumen';
 
 export type RankTier = {
   id: RankId;
   title: string;
   subtitle: string;
-  minXp: number;
+  /** Total distance needed. */
+  minKm: number;
+  /** Taken from the badge artwork in assets/badges. */
   accent: string;
   glow: string;
   badgeLabel: string;
-  mark: string;
 };
 
-/**
- * XP thresholds → rank, named after the old Mongol army units of 10, 100, 1,000 and 10,000.
- * Crossing a tier unlocks that badge.
- */
+/** Ranks by total distance run, named after the old Mongol army units of 10, 100, 1,000 and 10,000. */
 export const RANK_TIERS: RankTier[] = [
   {
     id: 'aravt',
     title: 'Aravt',
     subtitle: 'Your first ten',
-    minXp: 0,
-    accent: colors.primary,
-    glow: `${colors.primary}33`,
+    minKm: 10,
+    accent: '#F3B27C',
+    glow: '#F3B27C33',
     badgeLabel: 'Aravt',
-    mark: '10',
   },
   {
     id: 'zuut',
     title: 'Zuut',
     subtitle: 'One of the hundred',
-    minXp: 100,
-    accent: colors.secondary,
-    glow: `${colors.secondary}33`,
+    minKm: 100,
+    accent: '#9CC3FF',
+    glow: '#9CC3FF33',
     badgeLabel: 'Zuut',
-    mark: '100',
   },
   {
     id: 'myangat',
     title: 'Myangat',
     subtitle: 'One of the thousand',
-    minXp: 1000,
-    accent: colors.warn,
-    glow: `${colors.warn}33`,
+    minKm: 1000,
+    accent: '#FFD978',
+    glow: '#FFD97833',
     badgeLabel: 'Myangat',
-    mark: '1K',
   },
   {
     id: 'tumen',
-    title: 'Tumen',
+    title: 'Tümen',
     subtitle: 'Ten thousand strong',
-    minXp: 10000,
-    accent: colors.danger,
-    glow: `${colors.danger}44`,
-    badgeLabel: 'Tumen',
-    mark: '10K',
+    minKm: 10000,
+    accent: '#F2B632',
+    glow: '#F2B63244',
+    badgeLabel: 'Tümen',
   },
 ];
 
-export function rankFromXp(xp: number): RankTier {
-  let current = RANK_TIERS[0];
-  for (const tier of RANK_TIERS) {
-    if (xp >= tier.minXp) current = tier;
-  }
-  return current;
+/** The highest rank reached, or null before the first one. */
+export function rankFromKm(km: number): RankTier | null {
+  return RANK_TIERS.filter((tier) => km >= tier.minKm).pop() ?? null;
 }
 
-export function nextRank(xp: number): RankTier | null {
-  const current = rankFromXp(xp);
-  const idx = RANK_TIERS.findIndex((t) => t.id === current.id);
-  return RANK_TIERS[idx + 1] ?? null;
+export function nextRank(km: number): RankTier | null {
+  return RANK_TIERS.find((tier) => km < tier.minKm) ?? null;
 }
 
-export function progressToNextRank(xp: number): number {
-  const current = rankFromXp(xp);
-  const next = nextRank(xp);
+export function progressToNextRank(km: number): number {
+  const next = nextRank(km);
   if (!next) return 1;
-  const span = next.minXp - current.minXp;
-  if (span <= 0) return 1;
-  return Math.min(1, Math.max(0, (xp - current.minXp) / span));
+  const from = rankFromKm(km)?.minKm ?? 0;
+  return Math.max(0, (km - from) / (next.minKm - from));
 }
 
-export function badgesUnlockedAtXp(xp: number): RankId[] {
-  return RANK_TIERS.filter((t) => t.minXp > 0 && xp >= t.minXp).map((t) => t.id);
-}
-
-export function newlyUnlockedBadges(prevXp: number, nextXp: number): RankTier[] {
-  return RANK_TIERS.filter((t) => t.minXp > 0 && prevXp < t.minXp && nextXp >= t.minXp);
+/** The highest rank passed by running from one total to another. */
+export function rankUpBetween(prevKm: number, nextKm: number): RankTier | null {
+  const reached = rankFromKm(nextKm);
+  return reached && prevKm < reached.minKm ? reached : null;
 }

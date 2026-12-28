@@ -4,12 +4,14 @@ import '@/src/tracking/background/locationTask';
 import '../global.css';
 
 import { DarkTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { BlurView } from 'expo-blur';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { AppBanner } from '@/components/ui/AppBanner';
+import { FONT_FILES } from '@/constants/fonts';
 import { colors } from '@/constants/theme';
 import { useAuthStore } from '@/stores/authStore';
 import { useChallengeStore } from '@/stores/challengeStore';
@@ -40,6 +42,7 @@ export default function RootLayout() {
 
 function RootNavigator() {
   const t = useT();
+  const [fontsLoaded, fontError] = useFonts(FONT_FILES);
   const { isLoaded, isSignedIn, userId } = useAuth({ treatPendingAsSignedOut: false });
   const { user } = useUser();
   const hydrated = useAuthStore((s) => s.hydrated);
@@ -110,7 +113,7 @@ function RootNavigator() {
     }
   }, [isLoaded, hydrated, isSignedIn, profile?.full_name, segments, router]);
 
-  if (!isLoaded || !hydrated) {
+  if (!isLoaded || !hydrated || !(fontsLoaded || fontError)) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={colors.primary} size="large" />
@@ -150,7 +153,7 @@ function RootNavigator() {
         <Stack.Screen name="history/[id]" options={{ title: t('Run detail') }} />
         <Stack.Screen name="challenge/[id]" options={{ title: t('Challenge') }} />
         <Stack.Screen name="reward/[id]" options={{ title: t('Reward') }} />
-        <Stack.Screen name="share/[runId]" options={{ title: t('Share story'), presentation: 'modal' }} />
+        <Stack.Screen name="share/[runId]" options={{ title: t('Share story'), presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="profile/edit" options={{ title: t('Edit profile'), presentation: 'modal' }} />
         <Stack.Screen name="profile/settings" options={{ title: t('Settings') }} />
         <Stack.Screen name="post/[id]" options={{ title: t('Run post') }} />

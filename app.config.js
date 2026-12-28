@@ -91,11 +91,23 @@ const config = {
           'Allow NomadRun to choose a profile photo and a banner from your library.',
       },
     ],
+    [
+      'expo-media-library',
+      {
+        photosPermission:
+          'Allow NomadRun to choose a profile photo and a banner from your library.',
+        savePhotosPermission: 'Allow NomadRun to save your story pictures to Photos.',
+        granularPermissions: ['photo'],
+      },
+    ],
   ],
   experiments: {
     typedRoutes: false,
   },
   extra: {
+    eas: {
+      projectId: 'f15a082d-b81e-46ad-899d-8beb6f1cde91',
+    },
     EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID:
       process.env.EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID,
     EXPO_PUBLIC_CLERK_GOOGLE_IOS_CLIENT_ID:

@@ -1,70 +1,51 @@
-import { StyleSheet, Text, View } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { Image, Text, View, type ImageSourcePropType } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/constants/theme';
 import { useT } from '@/lib/i18n';
-import { RANK_TIERS, rankFromXp, type RankId, type RankTier } from '@/lib/ranks';
+import type { RankId, RankTier } from '@/lib/ranks';
 
-type Props = {
-  rank?: RankTier;
-  xp?: number;
-  rankId?: RankId | string;
-  size?: 'sm' | 'md' | 'lg';
-  locked?: boolean;
-  /** Translucent disc so the badge takes on the color behind it. */
-  glass?: boolean;
+export const BADGE_ART: Record<RankId, ImageSourcePropType> = {
+  aravt: require('@/assets/badges/aravt.png'),
+  zuut: require('@/assets/badges/zuut.png'),
+  myangat: require('@/assets/badges/myangat.png'),
+  tumen: require('@/assets/badges/tumen.png'),
 };
 
-export function RankBadge({ rank, xp, rankId, size = 'md', locked, glass = true }: Props) {
+const SIZES = { sm: 40, md: 80, lg: 104, xl: 208 } as const;
+
+type Props = {
+  rank: RankTier;
+  size?: keyof typeof SIZES;
+  locked?: boolean;
+  /** Rank name under the badge. Turn off where the name is already beside it. */
+  showLabel?: boolean;
+};
+
+export function RankBadge({ rank, size = 'md', locked = false, showLabel = true }: Props) {
   const t = useT();
-  const tier =
-    rank ??
-    (rankId ? RANK_TIERS.find((t) => t.id === rankId) : undefined) ??
-    (typeof xp === 'number' ? rankFromXp(xp) : RANK_TIERS[0]);
-
-  if (!tier) return null;
-
-  const dim = size === 'lg' ? 72 : size === 'sm' ? 40 : 56;
-  const markSize = size === 'lg' ? 26 : size === 'sm' ? 14 : 20;
-  const muted = locked || false;
+  const dim = SIZES[size];
 
   return (
     <View className="items-center">
-      <View
-        style={{
-          width: dim,
-          height: dim,
-          borderRadius: dim / 2,
-          overflow: 'hidden',
-          backgroundColor: glass ? 'transparent' : muted ? colors.surface2 : tier.glow,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {glass ? (
-          <BlurView
-            intensity={36}
-            tint="systemThinMaterialDark"
-            blurMethod="dimezisBlurView"
-            style={StyleSheet.absoluteFill}
-          />
+      <View style={{ width: dim, height: dim, alignItems: 'center', justifyContent: 'center' }}>
+        <Image
+          source={BADGE_ART[rank.id]}
+          accessibilityLabel={t(rank.badgeLabel)}
+          resizeMode="contain"
+          style={{ width: dim, height: dim, opacity: locked ? 0.3 : 1 }}
+        />
+        {locked ? (
+          <View style={{ position: 'absolute' }}>
+            <Ionicons name="lock-closed" size={Math.round(dim * 0.28)} color={colors.ink} />
+          </View>
         ) : null}
-        <Text
-          style={{
-            color: muted ? colors.muted : tier.accent,
-            fontSize: markSize,
-            fontWeight: '900',
-            zIndex: 1,
-          }}
-        >
-          {tier.mark}
-        </Text>
       </View>
-      {size !== 'sm' ? (
+      {showLabel && size !== 'sm' ? (
         <Text
           className="mt-1.5 text-center font-extrabold"
-          style={{ color: muted ? colors.muted : tier.accent, fontSize: size === 'lg' ? 14 : 12 }}
+          style={{ color: locked ? colors.muted : rank.accent, fontSize: size === 'md' ? 12 : 14 }}
         >
-          {t(tier.badgeLabel)}
+          {t(rank.badgeLabel)}
         </Text>
       ) : null}
     </View>

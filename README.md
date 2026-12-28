@@ -14,7 +14,7 @@ Stack: **Expo · Expo Router · TypeScript · Clerk · Supabase · NativeWind ·
 ```bash
 cd MobileApp
 cp .env.example .env
-npm install
+pnpm install
 npx expo start -c
 ```
 

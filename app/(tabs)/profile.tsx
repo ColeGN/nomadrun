@@ -8,12 +8,11 @@ import { Screen } from '@/components/Screen';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { RunStatCard } from '@/components/ui/RunStatCard';
 import { colors } from '@/constants/theme';
-import { metersToKm } from '@/lib/format';
 import { experienceLabel, RUN_TYPE_OPTIONS } from '@/lib/profileOptions';
 import { RANK_TIERS } from '@/lib/ranks';
 import { useAuthStore } from '@/stores/authStore';
 import { useChallengeStore } from '@/stores/challengeStore';
-import { useRunStore } from '@/stores/runStore';
+import { useRunStore, useTotalKm } from '@/stores/runStore';
 import { useT } from '@/lib/i18n';
 
 export default function ProfileScreen() {
@@ -27,7 +26,7 @@ export default function ProfileScreen() {
   const participants = useChallengeStore((s) => s.participants);
   const completed = participants.filter((p) => p.status === 'completed').length;
 
-  const localDistance = history.reduce((s, r) => s + r.distanceMeters, 0);
+  const totalKm = useTotalKm();
   const displayName = profile?.full_name || user?.fullName || 'Runner';
   const email = user?.primaryEmailAddress?.emailAddress;
   const avatarUrl = profile?.avatar_url || user?.imageUrl || null;
@@ -129,16 +128,16 @@ export default function ProfileScreen() {
       </View>
 
       <View className="mt-8">
-        <RankCard xp={profile?.xp ?? 0} streak={profile?.current_streak ?? 0} />
+        <RankCard km={totalKm} xp={profile?.xp ?? 0} streak={profile?.current_streak ?? 0} />
       </View>
 
       <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">{t('Rank badges')}</Text>
       <View className="flex-row flex-wrap justify-between gap-y-4">
         {RANK_TIERS.map((tier) => {
-          const unlocked = (profile?.rank_badges ?? []).includes(tier.id) || (profile?.xp ?? 0) >= tier.minXp;
+          const unlocked = totalKm >= tier.minKm;
           return (
             <View key={tier.id} style={{ width: '23%' }} className="items-center">
-              <RankBadge rank={tier} size="md" locked={!unlocked} glass />
+              <RankBadge rank={tier} size="md" locked={!unlocked} />
             </View>
           );
         })}
@@ -147,7 +146,7 @@ export default function ProfileScreen() {
       <View className="mt-8 flex-row gap-3">
         <RunStatCard
           label={t('Distance')}
-          value={`${metersToKm((profile?.total_distance_meters ?? 0) + localDistance, 1)}`}
+          value={totalKm.toFixed(1)}
         />
         <RunStatCard label={t('Runs')} value={`${(profile?.total_runs ?? 0) + history.length}`} />
         <RunStatCard label={t('Done|challenges')} value={`${completed}`} />
