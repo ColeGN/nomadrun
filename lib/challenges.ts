@@ -128,12 +128,15 @@ export function evaluateHealthProgress(
 
   if (challenge.challenge_type === 'total_distance') {
     const need = challenge.required_distance_meters ?? 0;
-    progress_distance_meters = Math.min(activity.distanceMeters, need || activity.distanceMeters);
-    completed = need > 0 && activity.distanceMeters >= need;
+    const meters = Math.max(activity.distanceMeters, progress_distance_meters);
+    progress_distance_meters = Math.min(meters, need || meters);
+    completed = need > 0 && meters >= need;
   } else if (challenge.challenge_type === 'steps') {
     const need = challenge.required_steps ?? 0;
-    progress_steps = Math.min(activity.steps, need || activity.steps);
-    completed = need > 0 && activity.steps >= need;
+    // The phone only keeps 7 days of steps, so never let progress go backwards.
+    const steps = Math.max(activity.steps, progress_steps);
+    progress_steps = Math.min(steps, need || steps);
+    completed = need > 0 && steps >= need;
   }
 
   return {

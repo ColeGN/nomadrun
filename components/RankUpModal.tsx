@@ -1,21 +1,23 @@
 import { Modal, Pressable, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import { RankBadge } from '@/components/RankBadge';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
-import { RANK_TIERS } from '@/lib/ranks';
+import type { RankTier } from '@/lib/ranks';
+import { useT } from '@/lib/i18n';
 
 type Props = {
-  visible: boolean;
-  rankId: string;
-  title: string;
+  /** The new rank, or null to stay hidden. */
+  rank: RankTier | null;
   onClose: () => void;
 };
 
-export function RankUpModal({ visible, rankId, title, onClose }: Props) {
-  const tier = RANK_TIERS.find((t) => t.id === rankId) ?? RANK_TIERS[0];
+export function RankUpModal({ rank, onClose }: Props) {
+  const t = useT();
+  if (!rank) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+    <Modal visible transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
         onPress={onClose}
         style={{
@@ -29,32 +31,27 @@ export function RankUpModal({ visible, rankId, title, onClose }: Props) {
         <Pressable onPress={(e) => e.stopPropagation()} className="w-full">
         <GlassSurface radius={24}>
         <View className="items-center px-6 py-8">
-          <View
-            style={{
-              position: 'absolute',
-              top: -20,
-              width: 160,
-              height: 160,
-              borderRadius: 80,
-              backgroundColor: tier.glow,
-            }}
-          />
           <Text
             className="text-xs font-bold uppercase tracking-[3px]"
-            style={{ color: tier.accent }}
-          >
-            Rank up
-          </Text>
+            style={{ color: rank.accent }}
+          >{t('Rank up')}</Text>
           <View className="mt-5">
-            <RankBadge rank={tier} size="lg" />
+            <RankBadge rank={rank} size="xl" showLabel={false} />
           </View>
-          <Text className="mt-4 text-center text-3xl font-black text-ink">{title}</Text>
-          <Text className="mt-2 text-center text-sm text-muted">{tier.subtitle}</Text>
-          <Text className="mt-4 text-center text-sm leading-5 text-ink">
-            New badge unlocked. Keep finishing challenges — the board notices.
-          </Text>
+          <Text className="mt-4 text-center text-3xl font-black text-ink">{t(rank.title)}</Text>
+          <Text className="mt-2 text-center text-sm text-muted">{t(rank.subtitle)}</Text>
+          <Text className="mt-4 text-center text-sm leading-5 text-ink">{t('You passed {0} km.', [rank.minKm.toLocaleString('en-US')])}</Text>
           <View className="mt-6 w-full">
-            <PrimaryButton label="Let’s go" onPress={onClose} />
+            <PrimaryButton
+              label={t('Share story card')}
+              onPress={() => {
+                onClose();
+                router.push('/share/rank');
+              }}
+            />
+            <View className="mt-3">
+              <PrimaryButton label={t('Let’s go')} variant="ghost" onPress={onClose} />
+            </View>
           </View>
         </View>
         </GlassSurface>

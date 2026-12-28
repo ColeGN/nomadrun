@@ -12,8 +12,10 @@ import { RunStatCard } from '@/components/ui/RunStatCard';
 import { experienceLabel } from '@/lib/profileOptions';
 import { useAuthStore } from '@/stores/authStore';
 import { useSocialStore } from '@/stores/socialStore';
+import { useT } from '@/lib/i18n';
 
 export default function RunnerProfileScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const meId = useAuthStore((s) => s.sessionUserId) ?? '';
   const getRunner = useSocialStore((s) => s.getRunner);
@@ -54,9 +56,9 @@ export default function RunnerProfileScreen() {
   if (!runner) {
     return (
       <Screen>
-        <EmptyState title="Runner not found" />
+        <EmptyState title={t('Runner not found')} />
         <View className="mt-6">
-          <PrimaryButton label="Back" onPress={() => router.back()} />
+          <PrimaryButton label={t('Back')} onPress={() => router.back()} />
         </View>
       </Screen>
     );
@@ -95,7 +97,7 @@ export default function RunnerProfileScreen() {
             @{runner.username} · {runner.city}
           </Text>
           <Text className="mt-1 text-sm font-semibold text-primary">
-            {experienceLabel(runner.experience_level)}
+            {t(experienceLabel(runner.experience_level))}
           </Text>
         </View>
       </View>
@@ -107,19 +109,19 @@ export default function RunnerProfileScreen() {
       {runner.interests.length > 0 ? (
         <View className="mt-4 flex-row flex-wrap gap-2">
           {runner.interests.map((interest) => (
-            <BadgePill key={interest} label={interest} />
+            <BadgePill key={interest} label={t(interest)} />
           ))}
         </View>
       ) : null}
 
       {isPrivate ? (
-        <Text className="mt-3 text-xs font-semibold text-secondary">Private account</Text>
+        <Text className="mt-3 text-xs font-semibold text-secondary">{t('Private account')}</Text>
       ) : null}
 
       <View className="mt-5 flex-row gap-2">
         <View className="flex-1">
           <PrimaryButton
-            label={followButtonLabel({ following, isPrivate, status })}
+            label={t(followButtonLabel({ following, isPrivate, status }))}
             variant={
               following || (isPrivate && status === 'pending_sent') ? 'ghost' : 'primary'
             }
@@ -131,7 +133,7 @@ export default function RunnerProfileScreen() {
         </View>
         <View className="flex-1">
           <PrimaryButton
-            label={friendLabel}
+            label={t(friendLabel)}
             variant="secondary"
             onPress={onFriendPress}
           />
@@ -141,18 +143,18 @@ export default function RunnerProfileScreen() {
       {canSee ? (
         <>
           <View className="mt-6 flex-row gap-3">
-            <RunStatCard label="Week" value={`${runner.weekly_km.toFixed(0)}`} large />
-            <RunStatCard label="Streak" value={`${runner.current_streak}`} large />
+            <RunStatCard label={t('Week')} value={`${runner.weekly_km.toFixed(0)}`} large />
+            <RunStatCard label={t('Streak')} value={`${runner.current_streak}`} large />
           </View>
           <View className="mt-3 flex-row gap-3">
-            <RunStatCard label="Month km" value={`${runner.monthly_km.toFixed(0)}`} />
-            <RunStatCard label="Runs" value={`${runner.total_runs}`} />
-            <RunStatCard label="Challenges" value={`${runner.challenges_completed}`} />
+            <RunStatCard label={t('Month km')} value={`${runner.monthly_km.toFixed(0)}`} />
+            <RunStatCard label={t('Runs')} value={`${runner.total_runs}`} />
+            <RunStatCard label={t('Challenges')} value={`${runner.challenges_completed}`} />
           </View>
 
-          <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">Recent runs</Text>
+          <Text className="mb-3 mt-8 text-lg font-extrabold text-ink">{t('Recent runs')}</Text>
           {posts.length === 0 ? (
-            <EmptyState title="No public runs yet" />
+            <EmptyState title={t('No public runs yet')} />
           ) : (
             <View className="gap-3">
               {posts.map((post) => (
@@ -173,8 +175,8 @@ export default function RunnerProfileScreen() {
       ) : (
         <View className="mt-8">
           <EmptyState
-            title="This account is private"
-            subtitle="Follow/request access and get accepted to see their runs."
+            title={t('This account is private')}
+            subtitle={t('Follow/request access and get accepted to see their runs.')}
           />
         </View>
       )}

@@ -9,11 +9,13 @@ import { colors } from '@/constants/theme';
 import { shortDate } from '@/lib/format';
 import { getSupabase } from '@/lib/supabase';
 import { useChallengeStore } from '@/stores/challengeStore';
+import { useT } from '@/lib/i18n';
 
 const FALLBACK =
   'https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=900&q=80';
 
 export default function RewardDetailScreen() {
+  const t = useT();
   const { id } = useLocalSearchParams<{ id: string }>();
   const reward = useChallengeStore((s) => s.rewards.find((r) => r.id === id));
   const challenge = useChallengeStore((s) =>
@@ -23,7 +25,7 @@ export default function RewardDetailScreen() {
   if (!reward) {
     return (
       <Screen>
-        <Text className="text-xl font-bold text-ink">Reward not found</Text>
+        <Text className="text-xl font-bold text-ink">{t('Reward not found')}</Text>
       </Screen>
     );
   }
@@ -33,10 +35,10 @@ export default function RewardDetailScreen() {
   const discount = reward.discount_percent ?? challenge?.discount_percent ?? null;
   const badge =
     discount != null && discount > 0
-      ? `${discount}% OFF`
+      ? t('{0}% OFF', [discount])
       : reward.is_redeemed
-        ? 'REDEEMED'
-        : 'FREE';
+        ? t('REDEEMED')
+        : t('FREE');
 
   return (
     <Screen>
@@ -48,12 +50,14 @@ export default function RewardDetailScreen() {
           </View>
         </View>
         <View className="px-4 py-4">
-          <Text className="text-2xl font-black text-ink">{reward.reward_title}</Text>
+          <Text className="text-2xl font-black text-ink">{t(reward.reward_title)}</Text>
           <Text className="mt-1 text-muted">{reward.partner_name}</Text>
           <Text className="mt-3 text-sm leading-5 text-ink">
-            {reward.reward_description ||
-              challenge?.reward_description ||
-              'Show this QR at the partner shop to redeem.'}
+            {t(
+              reward.reward_description ||
+                challenge?.reward_description ||
+                'Show this QR at the partner shop to redeem.',
+            )}
           </Text>
         </View>
       </GlassSurface>
@@ -64,7 +68,7 @@ export default function RewardDetailScreen() {
         <QRCode value={reward.qr_payload} size={200} backgroundColor={colors.surface} color={colors.ink} />
         <Text className="mt-4 font-black tracking-widest text-primary">{reward.code}</Text>
         <Text className="mt-2 text-xs text-muted">
-          {reward.is_redeemed ? 'Redeemed' : `Expires ${shortDate(reward.expires_at)}`}
+          {reward.is_redeemed ? t('Redeemed') : t('Expires {0}', [shortDate(reward.expires_at)])}
         </Text>
       </View>
       </GlassSurface>
@@ -73,12 +77,8 @@ export default function RewardDetailScreen() {
       <View className="mt-6">
       <GlassSurface radius={24}>
       <View className="p-4">
-        <Text className="font-extrabold text-ink">How to redeem</Text>
-        <Text className="mt-2 text-sm leading-5 text-muted">
-          1. Open this screen at the partner counter.{'\n'}
-          2. Let staff scan the QR (or show the code).{'\n'}
-          3. Staff marks it redeemed — single use only.
-        </Text>
+        <Text className="font-extrabold text-ink">{t('How to redeem')}</Text>
+        <Text className="mt-2 text-sm leading-5 text-muted">{t('1. Open this screen at the partner counter.\n2. Let staff scan the QR (or show the code).\n3. Staff marks it redeemed — single use only.')}</Text>
       </View>
       </GlassSurface>
       </View>
@@ -86,7 +86,7 @@ export default function RewardDetailScreen() {
       {!reward.is_redeemed ? (
         <View className="mt-6">
           <PrimaryButton
-            label="Mark redeemed (partner demo)"
+            label={t('Mark redeemed (partner demo)')}
             variant="secondary"
             onPress={async () => {
               const sb = getSupabase();

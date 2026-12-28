@@ -18,6 +18,7 @@ import {
 } from '@/lib/profileOptions';
 import { useAuthStore } from '@/stores/authStore';
 import type { BannerMediaKind, BannerStyle, ExperienceLevel, RunType } from '@/types';
+import { useT } from '@/lib/i18n';
 
 const BANNER_COLORS = ['#163024', '#1A2744', '#3B1D2A', '#123E3A', '#3A2A12', '#2A1840'];
 const MAX_BANNER_VIDEO_MS = 20_000;
@@ -27,6 +28,7 @@ const FILM_POSTER =
   'https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?auto=format&fit=crop&w=1400&q=80';
 
 export default function EditProfileScreen() {
+  const t = useT();
   const profile = useAuthStore((s) => s.profile);
   const updateProfile = useAuthStore((s) => s.updateProfile);
 
@@ -55,7 +57,7 @@ export default function EditProfileScreen() {
   const pickAvatar = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Photos needed', 'Allow photo access to set your profile picture.');
+      Alert.alert(t('Photos needed'), t('Allow photo access to set your profile picture.'));
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -72,7 +74,7 @@ export default function EditProfileScreen() {
   const pickBanner = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      Alert.alert('Photos needed', 'Allow photo access to set your banner.');
+      Alert.alert(t('Photos needed'), t('Allow photo access to set your banner.'));
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -91,8 +93,8 @@ export default function EditProfileScreen() {
         (Platform.OS !== 'ios' && edge > MAX_BANNER_EDGE);
       if (tooLong || tooHeavy) {
         Alert.alert(
-          tooLong ? 'Clip too long' : 'Video too large',
-          'Choose a clip that is 20 seconds or shorter and not a full-resolution video. It loops behind the whole app.',
+          tooLong ? t('Clip too long') : t('Video too large'),
+          t('Choose a clip that is 20 seconds or shorter and not a full-resolution video. It loops behind the whole app.'),
         );
         return;
       }
@@ -105,7 +107,7 @@ export default function EditProfileScreen() {
   const save = async () => {
     const name = fullName.trim();
     if (!name) {
-      Alert.alert('Name required', 'Add a display name so others know who you are.');
+      Alert.alert(t('Name required'), t('Add a display name so others know who you are.'));
       return;
     }
     try {
@@ -145,12 +147,10 @@ export default function EditProfileScreen() {
           editable
           onPress={pickAvatar}
         />
-        <Text className="mt-3 text-sm font-semibold text-secondary" onPress={pickAvatar}>
-          Change photo
-        </Text>
+        <Text className="mt-3 text-sm font-semibold text-secondary" onPress={pickAvatar}>{t('Change photo')}</Text>
       </View>
 
-      <Section title="Banner">
+      <Section title={t('Banner')}>
         <BannerPreview
           style={bannerStyle}
           color={bannerColor}
@@ -169,7 +169,7 @@ export default function EditProfileScreen() {
             return (
               <GlassChip
                 key={style}
-                label={label}
+                label={t(label)}
                 active={active}
                 style={{ flex: 1 }}
                 onPress={() => {
@@ -184,7 +184,7 @@ export default function EditProfileScreen() {
             );
           })}
         </View>
-        <Text className="mb-2 mt-4 text-xs font-semibold uppercase text-muted">Color</Text>
+        <Text className="mb-2 mt-4 text-xs font-semibold uppercase text-muted">{t('Color')}</Text>
         <View className="flex-row gap-2">
           {BANNER_COLORS.map((hex) => {
             const active = bannerStyle === 'color' && bannerColor === hex;
@@ -195,7 +195,7 @@ export default function EditProfileScreen() {
                   setBannerColor(hex);
                   setBannerStyle('color');
                 }}
-                accessibilityLabel={`Banner color ${hex}`}
+                accessibilityLabel={t('Banner color {0}', [hex])}
                 style={{
                   width: 36,
                   height: 36,
@@ -208,74 +208,70 @@ export default function EditProfileScreen() {
             );
           })}
         </View>
-        <Text className="mt-3 text-xs text-muted">
-          Film is the default clip. Dark and a color replace it. Mine uses a photo or video from your library.
-        </Text>
+        <Text className="mt-3 text-xs text-muted">{t('Film is the default clip. Dark and a color replace it. Mine uses a photo or video from your library.')}</Text>
       </Section>
 
-      <Section title="About you">
-        <Field label="Display name" value={fullName} onChangeText={setFullName} />
+      <Section title={t('About you')}>
+        <Field label={t('Display name')} value={fullName} onChangeText={setFullName} />
         <Field
-          label="Username"
+          label={t('Username')}
           value={username}
           onChangeText={setUsername}
           autoCapitalize="none"
         />
-        <Field label="City" value={city} onChangeText={setCity} />
+        <Field label={t('City')} value={city} onChangeText={setCity} />
         <Field
-          label="Bio"
+          label={t('Bio')}
           value={bio}
           onChangeText={setBio}
           multiline
-          placeholder="What keeps you lacing up?"
+          placeholder={t('What keeps you lacing up?')}
         />
       </Section>
 
-      <Section title="Interests">
+      <Section title={t('Interests')}>
         <ChipSelect
-          options={INTEREST_OPTIONS.map((i) => ({ value: i, label: i }))}
+          options={INTEREST_OPTIONS.map((i) => ({ value: i, label: t(i) }))}
           selected={interests}
           onChange={setInterests}
         />
       </Section>
 
-      <Section title="Preferred run types">
+      <Section title={t('Preferred run types')}>
         <ChipSelect
-          options={RUN_TYPE_OPTIONS}
+          options={RUN_TYPE_OPTIONS.map((o) => ({ value: o.value, label: t(o.label) }))}
           selected={runTypes}
           onChange={(next) => setRunTypes(next as RunType[])}
         />
       </Section>
 
-      <Section title="Experience">
+      <Section title={t('Experience')}>
         <ChipSelect
           multi={false}
           options={EXPERIENCE_OPTIONS.map((o) => ({
             value: o.value,
-            label: o.label,
-            hint: o.hint,
+            label: t(o.label),
+            hint: t(o.hint),
           }))}
           selected={[experience]}
           onChange={(next) => setExperience((next[0] as ExperienceLevel) || 'beginner')}
         />
       </Section>
 
-      <Section title="Goals">
-        <Text className="mb-2 text-xs font-semibold uppercase text-muted">
-          Usual distance (km)
-        </Text>
+      <Section title={t('Goals')}>
+        <Text className="mb-2 text-xs font-semibold uppercase text-muted">{t('Usual distance (km)')}</Text>
         <ChipSelect
           multi={false}
           options={DISTANCE_PRESETS_KM.map((km) => ({
             value: String(km),
-            label: `${km} km`,
+            label: t('{0} km', [km]),
           }))}
           selected={[preferredDistance]}
           onChange={(next) => setPreferredDistance(next[0] ?? '5')}
         />
         <View className="mt-4">
           <Field
-            label="Weekly goal (km)"
+            label={t('Weekly goal (km)')}
             value={weeklyGoal}
             onChangeText={setWeeklyGoal}
             keyboardType="numeric"
@@ -284,8 +280,8 @@ export default function EditProfileScreen() {
       </Section>
 
       <View className="mt-6 gap-3">
-        <PrimaryButton label="Save profile" onPress={save} loading={saving} />
-        <PrimaryButton label="Cancel" variant="ghost" onPress={() => router.back()} />
+        <PrimaryButton label={t('Save profile')} onPress={save} loading={saving} />
+        <PrimaryButton label={t('Cancel')} variant="ghost" onPress={() => router.back()} />
       </View>
     </Screen>
   );

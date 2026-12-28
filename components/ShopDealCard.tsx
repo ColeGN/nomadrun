@@ -1,6 +1,7 @@
 import { Image, Pressable, Text, View } from 'react-native';
 import { BadgePill } from '@/components/ui/BadgePill';
 import { GlassSurface } from '@/components/ui/GlassSurface';
+import { useT } from '@/lib/i18n';
 
 type Props = {
   imageUrl: string | null | undefined;
@@ -29,9 +30,10 @@ export function ShopDealCard({
   dimmed,
   onPress,
 }: Props) {
+  const t = useT();
   const badge =
     discountPercent != null && discountPercent > 0
-      ? `${discountPercent}% OFF`
+      ? t('{0}% OFF', [discountPercent])
       : badgeLabel?.trim() || null;
 
   return (

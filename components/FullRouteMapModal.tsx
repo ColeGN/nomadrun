@@ -1,11 +1,14 @@
-import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DEFAULT_ROUTE_EDGE_PADDING, RouteMap, type RouteMapEdgePadding } from '@/components/RouteMap';
+import { TurnList } from '@/components/TurnList';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { colors } from '@/constants/theme';
+import type { RouteTurn } from '@/lib/directions';
 import { openRouteInGoogleMaps } from '@/lib/openMaps';
+import { useT } from '@/lib/i18n';
 
 type LatLng = { latitude: number; longitude: number };
 
@@ -15,7 +18,7 @@ type Props = {
   coordinates: LatLng[];
   title?: string;
   subtitle?: string;
-  fitKey?: string | number;
+  turns?: RouteTurn[];
 };
 
 export function FullRouteMapModal({
@@ -24,24 +27,26 @@ export function FullRouteMapModal({
   coordinates,
   title,
   subtitle,
-  fitKey,
+  turns,
 }: Props) {
+  const t = useT();
+  const [selection, setSelection] = useState<{ turns?: RouteTurn[]; index: number } | null>(null);
+  // A selection belongs to one route, so it is ignored once another route is shown.
+  const selected = selection && selection.turns === turns ? selection.index : null;
+  const turnCoordinates = useMemo(
+    () => turns?.flatMap((t) => (t.coordinate ? [t.coordinate] : [])),
+    [turns],
+  );
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const [headerBottom, setHeaderBottom] = useState<number | null>(null);
-  const [footerHeight, setFooterHeight] = useState<number | null>(null);
-  // Title bar and action buttons sit on the map, so the camera inset is that
-  // chrome plus the usual pin clearance. Null until both bands have laid out,
-  // otherwise the first fit still uses the 36px default and crops the course.
-  const edgePadding: RouteMapEdgePadding | null =
-    headerBottom == null || footerHeight == null
-      ? null
-      : {
-          top: headerBottom + DEFAULT_ROUTE_EDGE_PADDING.top,
-          right: DEFAULT_ROUTE_EDGE_PADDING.right,
-          bottom: footerHeight + insets.bottom + DEFAULT_ROUTE_EDGE_PADDING.bottom,
-          left: DEFAULT_ROUTE_EDGE_PADDING.left,
-        };
+  const [headerBottom, setHeaderBottom] = useState(0);
+  const [footerHeight, setFooterHeight] = useState(0);
+  // The title bar and the buttons sit on the map, so keep the route clear of both.
+  const edgePadding: RouteMapEdgePadding = {
+    ...DEFAULT_ROUTE_EDGE_PADDING,
+    top: headerBottom + DEFAULT_ROUTE_EDGE_PADDING.top,
+    bottom: footerHeight + insets.bottom + DEFAULT_ROUTE_EDGE_PADDING.bottom,
+  };
 
   return (
     <Modal
@@ -50,7 +55,7 @@ export function FullRouteMapModal({
       presentationStyle="fullScreen"
       statusBarTranslucent
       onRequestClose={onClose}
-    >
+    > 
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         <View style={StyleSheet.absoluteFill}>
           <RouteMap
@@ -58,10 +63,24 @@ export function FullRouteMapModal({
             height={height}
             interactive
             showUserLocation
-            fitKey={fitKey ?? 'full'}
             edgePadding={edgePadding}
+            kmMarkers="every"
+            turnCoordinates={turnCoordinates}
+            focus={selected == null ? null : turns?.[selected]?.coordinate}
           />
         </View>
+        {/* Keeps the title and status bar readable over satellite photos. */}
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: headerBottom,
+            backgroundColor: `${colors.bg}D9`,
+          }}
+        />
         <View
           pointerEvents="box-none"
           style={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom, justifyContent: 'space-between' }}
@@ -77,7 +96,7 @@ export function FullRouteMapModal({
           >
             <View className="flex-1 pr-3">
               <Text className="text-lg font-black text-ink" numberOfLines={1}>
-                {title ?? 'Route map'}
+                {title ?? t('Route map')}
               </Text>
               {subtitle ? (
                 <Text className="mt-0.5 text-xs text-muted" numberOfLines={1}>
@@ -87,7 +106,7 @@ export function FullRouteMapModal({
             </View>
             <Pressable onPress={onClose}>
               <GlassSurface radius={999}>
-                <Text className="px-3 py-2 font-bold text-ink">Close</Text>
+                <Text className="px-3 py-2 font-bold text-ink">{t('Close')}</Text>
               </GlassSurface>
             </Pressable>
           </View>
@@ -101,12 +120,39 @@ export function FullRouteMapModal({
               setFooterHeight((current) => (current === next ? current : next));
             }}
           >
-            <PrimaryButton
-              label="Open in Google Maps"
-              variant="secondary"
-              onPress={() => void openRouteInGoogleMaps(coordinates)}
-            />
-            <PrimaryButton label="Done" onPress={onClose} />
+            {selected != null ? (
+              <Pressable onPress={() => setSelection(null)} className="self-end">
+                <GlassSurface radius={999}>
+                  <Text className="px-3 py-2 font-bold text-ink">{t('Show whole route')}</Text>
+                </GlassSurface>
+              </Pressable>
+            ) : null}
+            {turns?.length ? (
+              <View
+                className="overflow-hidden rounded-2xl"
+                style={{ height: height * 0.28, backgroundColor: colors.surface }}
+              >
+                <ScrollView>
+                  <TurnList
+                    turns={turns}
+                    selectedIndex={selected}
+                    onSelect={(index) => setSelection({ turns, index })}
+                  />
+                </ScrollView>
+              </View>
+            ) : null}
+            <View className="flex-row gap-3">
+              <View className="flex-1">
+                <PrimaryButton
+                  label={t('Google Maps')}
+                  variant="secondary"
+                  onPress={() => void openRouteInGoogleMaps(coordinates)}
+                />
+              </View>
+              <View className="flex-1">
+                <PrimaryButton label={t('Done')} onPress={onClose} />
+              </View>
+            </View>
           </View>
         </View>
       </View>

@@ -3,6 +3,7 @@ import { Alert, Linking, Pressable, Switch, Text, View } from 'react-native';
 import { useClerk, useUser } from '@clerk/expo';
 import { useHostedAuth } from '@clerk/expo/hosted-auth';
 import { router } from 'expo-router';
+import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { Screen } from '@/components/Screen';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
@@ -10,6 +11,7 @@ import { colors } from '@/constants/theme';
 import { useAuthStore } from '@/stores/authStore';
 import { useSocialStore } from '@/stores/socialStore';
 import type { PostVisibility } from '@/types';
+import { useT } from '@/lib/i18n';
 
 const VISIBILITY: { value: PostVisibility; label: string; hint: string }[] = [
   { value: 'public', label: 'Public', hint: 'Anyone on NomadRun' },
@@ -19,6 +21,7 @@ const VISIBILITY: { value: PostVisibility; label: string; hint: string }[] = [
 ];
 
 export default function SettingsScreen() {
+  const t = useT();
   const { user } = useUser();
   const { signOut } = useClerk();
   const { startHostedAuth } = useHostedAuth();
@@ -47,20 +50,20 @@ export default function SettingsScreen() {
 
   const openPasswordReset = async () => {
     Alert.alert(
-      'Reset password',
-      'Clerk sign-in handles forgot password / email codes. Continue to the secure sign-in page?',
+      t('Reset password'),
+      t('Clerk sign-in handles forgot password / email codes. Continue to the secure sign-in page?'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Open',
+          text: t('Open'),
           onPress: async () => {
             try {
               setBusy(true);
               await startHostedAuth({ mode: 'sign-in' });
             } catch (e) {
               Alert.alert(
-                'Could not open',
-                e instanceof Error ? e.message : 'Try again from the welcome screen.',
+                t('Could not open'),
+                e instanceof Error ? e.message : t('Try again from the welcome screen.'),
               );
             } finally {
               setBusy(false);
@@ -74,14 +77,12 @@ export default function SettingsScreen() {
   const openManageAccount = async () => {
     const email = user?.primaryEmailAddress?.emailAddress;
     Alert.alert(
-      'Manage account',
-      email
-        ? `Signed in as ${email}. Open Clerk’s account page to change email, password, or connected Google.`
-        : 'Open Clerk’s account page to manage email, password, or Google.',
+      t('Manage account'),
+      email ? t('Signed in as {0}. Open Clerk’s account page to change email, password, or connected Google.', [email]) : t('Open Clerk’s account page to manage email, password, or Google.'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Open Clerk',
+          text: t('Open Clerk'),
           onPress: async () => {
             try {
               setBusy(true);
@@ -89,7 +90,7 @@ export default function SettingsScreen() {
             } catch {
               const portal = process.env.EXPO_PUBLIC_CLERK_ACCOUNT_URL;
               if (portal) await Linking.openURL(portal);
-              else Alert.alert('Unavailable', 'Could not open account management.');
+              else Alert.alert(t('Unavailable'), t('Could not open account management.'));
             } finally {
               setBusy(false);
             }
@@ -101,12 +102,12 @@ export default function SettingsScreen() {
 
   const deleteAccount = () => {
     Alert.alert(
-      'Delete account?',
-      'This removes your Clerk account and clears local NomadRun data on this device. This cannot be undone.',
+      t('Delete account?'),
+      t('This removes your Clerk account and clears local NomadRun data on this device. This cannot be undone.'),
       [
-        { text: 'Cancel', style: 'cancel' },
+        { text: t('Cancel'), style: 'cancel' },
         {
-          text: 'Delete',
+          text: t('Delete'),
           style: 'destructive',
           onPress: async () => {
             setBusy(true);
@@ -114,10 +115,8 @@ export default function SettingsScreen() {
               if (user) await user.delete();
             } catch (e) {
               Alert.alert(
-                'Delete failed',
-                e instanceof Error
-                  ? e.message
-                  : 'Could not delete. Check Clerk Dashboard allows user self-deletion.',
+                t('Delete failed'),
+                e instanceof Error ? e.message : t('Could not delete. Check Clerk Dashboard allows user self-deletion.'),
               );
               setBusy(false);
               return;
@@ -144,17 +143,19 @@ export default function SettingsScreen() {
 
   return (
     <Screen>
-      <Text className="text-3xl font-black text-ink">Settings</Text>
-      <Text className="mt-2 text-muted">Privacy, posts, and account basics.</Text>
+      <Text className="text-3xl font-black text-ink">{t('Settings')}</Text>
+      <Text className="mt-2 text-muted">{t('Privacy, posts, and account basics.')}</Text>
 
-      <Section title="Privacy">
+      <Section title={t('Language')}>
+        <LanguageSwitcher />
+      </Section>
+
+      <Section title={t('Privacy')}>
         <GlassSurface radius={16}>
         <View className="flex-row items-center justify-between px-4 py-4">
           <View className="flex-1 pr-3">
-            <Text className="font-extrabold text-ink">Private account</Text>
-            <Text className="mt-1 text-xs text-muted">
-              New followers need approval-style friend requests before they get closer access.
-            </Text>
+            <Text className="font-extrabold text-ink">{t('Private account')}</Text>
+            <Text className="mt-1 text-xs text-muted">{t('New followers need approval-style friend requests before they get closer access.')}</Text>
           </View>
           <Switch
             value={isPrivate}
@@ -166,10 +167,8 @@ export default function SettingsScreen() {
         </GlassSurface>
       </Section>
 
-      <Section title="Default post audience">
-        <Text className="mb-3 text-sm text-muted">
-          Used when you save a run. You can still change it per post.
-        </Text>
+      <Section title={t('Default post audience')}>
+        <Text className="mb-3 text-sm text-muted">{t('Used when you save a run. You can still change it per post.')}</Text>
         <View className="gap-2">
           {VISIBILITY.map((opt) => {
             const active = visibility === opt.value;
@@ -177,8 +176,8 @@ export default function SettingsScreen() {
               <Pressable key={opt.value} onPress={() => void savePrivacy(isPrivate, opt.value)}>
               <GlassSurface radius={16} wash={active ? 'rgba(124,255,79,0.18)' : undefined}>
               <View className="px-4 py-3">
-                <Text className="font-extrabold text-ink">{opt.label}</Text>
-                <Text className="mt-0.5 text-xs text-muted">{opt.hint}</Text>
+                <Text className="font-extrabold text-ink">{t(opt.label)}</Text>
+                <Text className="mt-0.5 text-xs text-muted">{t(opt.hint)}</Text>
               </View>
               </GlassSurface>
               </Pressable>
@@ -187,41 +186,34 @@ export default function SettingsScreen() {
         </View>
       </Section>
 
-      <Section title="Data we use">
+      <Section title={t('Data we use')}>
         <GlassSurface radius={16}>
           <View className="gap-3 px-4 py-4">
-            <Text className="text-sm leading-5 text-ink">
-              Account name and email are stored with Clerk so you can sign in.
-            </Text>
-            <Text className="text-sm leading-5 text-ink">
-              Location is used only while a run is in progress, including if the screen locks, so distance and route can be recorded.
-            </Text>
-            <Text className="text-sm leading-5 text-ink">
-              Photos you pick are used for your profile picture and banner.
-            </Text>
-            <Text className="text-sm leading-5 text-ink">
-              Apple Health is read for steps and walking or running distance. NomadRun does not write health data.
-            </Text>
+            <Text className="text-sm leading-5 text-ink">{t('Account name and email are stored with Clerk so you can sign in.')}</Text>
+            <Text className="text-sm leading-5 text-ink">{t('Location is used only while a run is in progress, including if the screen locks, so distance and route can be recorded.')}</Text>
+            <Text className="text-sm leading-5 text-ink">{t('Photos you pick are used for your profile picture and banner.')}</Text>
+            <Text className="text-sm leading-5 text-ink">{t('Motion sensors count your steps for today, runs, and challenges.')}</Text>
+            <Text className="text-sm leading-5 text-ink">{t('Apple Health is read for steps and walking or running distance. NomadRun does not write health data.')}</Text>
           </View>
         </GlassSurface>
       </Section>
 
-      <Section title="Account">
+      <Section title={t('Account')}>
         <View className="gap-3">
           <PrimaryButton
-            label="Forgot / reset password"
+            label={t('Forgot / reset password')}
             variant="ghost"
             loading={busy}
             onPress={openPasswordReset}
           />
           <PrimaryButton
-            label="Manage email & Google"
+            label={t('Manage email & Google')}
             variant="ghost"
             loading={busy}
             onPress={openManageAccount}
           />
           <PrimaryButton
-            label="Log out"
+            label={t('Log out')}
             variant="ghost"
             onPress={async () => {
               await signOut();
@@ -230,7 +222,7 @@ export default function SettingsScreen() {
             }}
           />
           <PrimaryButton
-            label="Delete account"
+            label={t('Delete account')}
             variant="danger"
             loading={busy}
             onPress={deleteAccount}

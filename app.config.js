@@ -37,6 +37,7 @@ const config = {
       'ACCESS_BACKGROUND_LOCATION',
       'FOREGROUND_SERVICE',
       'FOREGROUND_SERVICE_LOCATION',
+      'ACTIVITY_RECOGNITION',
     ],
     predictiveBackGestureEnabled: false,
   },
@@ -47,6 +48,7 @@ const config = {
   plugins: [
     'expo-router',
     'expo-secure-store',
+    'expo-sqlite',
     'expo-web-browser',
     'expo-dev-client',
     'expo-apple-authentication',
@@ -63,13 +65,23 @@ const config = {
       },
     ],
     '@clerk/expo',
+    '@rnmapbox/maps',
     [
       'expo-location',
       {
         locationAlwaysAndWhenInUsePermission:
           'Allow NomadRun to track your runs in the background.',
+        motionUsagePermission:
+          'NomadRun counts your steps during runs and for step challenges.',
         isAndroidBackgroundLocationEnabled: true,
         isAndroidForegroundServiceEnabled: true,
+      },
+    ],
+    [
+      'expo-sensors',
+      {
+        motionPermission:
+          'NomadRun counts your steps during runs and for step challenges.',
       },
     ],
     [
@@ -79,11 +91,23 @@ const config = {
           'Allow NomadRun to choose a profile photo and a banner from your library.',
       },
     ],
+    [
+      'expo-media-library',
+      {
+        photosPermission:
+          'Allow NomadRun to choose a profile photo and a banner from your library.',
+        savePhotosPermission: 'Allow NomadRun to save your story pictures to Photos.',
+        granularPermissions: ['photo'],
+      },
+    ],
   ],
   experiments: {
     typedRoutes: false,
   },
   extra: {
+    eas: {
+      projectId: 'f15a082d-b81e-46ad-899d-8beb6f1cde91',
+    },
     EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID:
       process.env.EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID,
     EXPO_PUBLIC_CLERK_GOOGLE_IOS_CLIENT_ID:
