@@ -29,6 +29,8 @@ export type LocalRunDraft = {
   userId: string | null;
   title: string;
   runType: RunType;
+  /** Run on a treadmill: distance comes from steps or the machine, and there is no route. */
+  treadmill?: boolean;
   distanceMeters: number;
   steps?: number;
   durationSeconds: number;
@@ -71,6 +73,8 @@ export type Profile = {
   experience_level: ExperienceLevel;
   preferred_distance_km: number;
   weekly_goal_km: number;
+  /** For calories. Null until the runner enters it. */
+  weight_kg: number | null;
   /** If true, only approved followers/friends see profile activity. */
   is_private: boolean;
   /** Default audience when saving a run. */

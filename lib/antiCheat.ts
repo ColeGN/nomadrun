@@ -1,3 +1,4 @@
+import { MAX_STRIDE_M } from '@/src/tracking/motion/strideCalibration';
 import type { GpsPoint, LocalRunDraft } from '@/types';
 
 const MIN_POINTS = 8;
@@ -18,6 +19,14 @@ export function validateRunGps(
   if (points.length < MIN_POINTS) {
     return { ok: false, reason: 'Too few GPS points. Keep running with a clearer sky view.' };
   }
+  return validateDistance(distanceMeters, durationSeconds);
+}
+
+/** The checks that need no GPS, which are all a treadmill run can have. */
+export function validateDistance(
+  distanceMeters: number,
+  durationSeconds: number,
+): ValidationResult {
   if (distanceMeters < MIN_DISTANCE_M) {
     return { ok: false, reason: 'Run is too short to save as a valid activity.' };
   }
@@ -29,6 +38,16 @@ export function validateRunGps(
     return { ok: false, reason: 'Average speed looks like walking. NomadRun is running-only.' };
   }
   return { ok: true };
+}
+
+/**
+ * Challenges unlock real shop rewards, and a treadmill distance can be typed in. So it only
+ * counts there when the phone felt enough steps to cover it.
+ */
+export function countsForChallenges(
+  run: Pick<LocalRunDraft, 'treadmill' | 'distanceMeters' | 'steps'>,
+) {
+  return !run.treadmill || run.distanceMeters <= (run.steps ?? 0) * MAX_STRIDE_M;
 }
 
 export function isDuplicateRun(

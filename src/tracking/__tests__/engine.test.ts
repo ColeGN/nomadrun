@@ -248,6 +248,20 @@ describe('treadmill runs', () => {
     expect(metrics().distanceMeters).toBeCloseTo(110, 5);
   });
 
+  it('takes steps a watch counted when the phone counted fewer', async () => {
+    await engine.start('indoor');
+    now += 600_000;
+    motion.emit(reading(T0, 20, 15));
+    const watch = reading(T0, 1700, 1500);
+    expect(await engine.addSteps('w1', [watch])).toBe(false); // still running
+    await engine.stop();
+    expect(await engine.addSteps('other', [watch])).toBe(false);
+    expect(await engine.addSteps('w1', [watch])).toBe(true);
+    expect(metrics()).toMatchObject({ steps: 1700, distanceMeters: 1500 });
+    expect(await engine.addSteps('w1', [reading(T0, 900, 800)])).toBe(false);
+    expect(metrics()).toMatchObject({ steps: 1700, distanceMeters: 1500 });
+  });
+
   it('weights calibration by steps and rejects short runs', () => {
     const a = calibrateStride(null, 1000, 1000, 1)!;
     expect(calibrateStride(a, 1000, 1200, 2)!.strideMeters).toBeCloseTo(1.1);

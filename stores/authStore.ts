@@ -28,6 +28,7 @@ export type ProfileUpdates = Partial<{
   experience_level: ExperienceLevel;
   preferred_distance_km: number;
   weekly_goal_km: number;
+  weight_kg: number | null;
   is_private: boolean;
   default_post_visibility: PostVisibility;
   banner_style: BannerStyle;
@@ -75,6 +76,7 @@ function normalizeProfile(raw: Partial<Profile> & Pick<Profile, 'id'>): Profile 
     experience_level: raw.experience_level ?? DEMO_PROFILE.experience_level,
     preferred_distance_km: raw.preferred_distance_km ?? DEMO_PROFILE.preferred_distance_km,
     weekly_goal_km: raw.weekly_goal_km ?? DEMO_PROFILE.weekly_goal_km,
+    weight_kg: raw.weight_kg ?? null,
     is_private: raw.is_private ?? false,
     default_post_visibility: raw.default_post_visibility ?? 'public',
     banner_style: raw.banner_style ?? 'film',

@@ -2,7 +2,7 @@ import type { StrideCalibration } from '@/src/tracking/types';
 
 const MIN_STEPS = 300;
 const MIN_STRIDE_M = 0.3;
-const MAX_STRIDE_M = 2.2;
+export const MAX_STRIDE_M = 2.2;
 /** Caps old data so the stride can still follow changes in form or fitness. */
 const MAX_HISTORY_STEPS = 10_000;
 

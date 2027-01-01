@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { isRunningInExpoGo } from 'expo';
 import { useKeepAwake } from 'expo-keep-awake';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { NextTurnBanner } from '@/components/NextTurnBanner';
 import { RouteMap } from '@/components/RouteMap';
@@ -22,6 +22,7 @@ export default function ActiveRunScreen() {
   const resume = useRunStore((s) => s.resume);
   const stopToReview = useRunStore((s) => s.stopToReview);
   const liveStats = useRunStore((s) => s.liveStats);
+  const treadmill = useRunStore((s) => s.treadmill);
   const plannedRoute = useRunStore((s) => s.plannedRoute);
   const [, tick] = useState(0);
 
@@ -31,16 +32,18 @@ export default function ActiveRunScreen() {
   }, []);
 
   const stats = liveStats();
+  // Only iOS keeps counting steps for a locked phone.
+  const needsScreenOn = isRunningInExpoGo() || (treadmill && Platform.OS !== 'ios');
 
   return (
     <Screen scroll={false} style={{ justifyContent: 'space-between', paddingBottom: 24 }}>
-      {phase === 'running' && isRunningInExpoGo() ? <KeepScreenOn /> : null}
+      {phase === 'running' && needsScreenOn ? <KeepScreenOn /> : null}
       <View>
         <Text className="text-center text-xs font-bold uppercase tracking-widest text-primary">
-          {phase === 'paused' ? t('Paused') : t('Live run')}
+          {phase === 'paused' ? t('Paused') : treadmill ? t('Treadmill') : t('Live run')}
         </Text>
         <Text className="mt-4 text-center text-6xl font-black text-ink">
-          {metersToKm(stats.distanceMeters)}
+          {treadmill && stats.distanceMeters === 0 ? '–' : metersToKm(stats.distanceMeters)}
         </Text>
         <Text className="text-center text-muted">{t('kilometers')}</Text>
 
@@ -54,12 +57,15 @@ export default function ActiveRunScreen() {
 
         {error ? (
           <Text className="mt-3 text-center text-sm text-danger">{t(error)}</Text>
+        ) : treadmill ? (
+          <Text className="mt-3 text-center text-sm text-muted">{t('Estimated from the steps your phone counts. Apple Watch steps are added when you finish.')}</Text>
         ) : points.length === 0 && phase === 'running' ? (
           <Text className="mt-3 text-center text-sm text-warn">{t('Searching for GPS… go outside with a clear view of the sky.')}</Text>
         ) : poorSignal ? (
           <Text className="mt-3 text-center text-sm text-warn">{t('Weak GPS — keep moving, tracking continues.')}</Text>
         ) : null}
 
+        {treadmill ? null : (
         <View className="mt-6">
           {plannedRoute ? <NextTurnBanner route={plannedRoute} points={points} /> : null}
           <RouteMap
@@ -73,6 +79,7 @@ export default function ActiveRunScreen() {
             <Text className="mt-2 text-center text-xs text-muted">{t('Following {0} ({1} km)', [t(plannedRoute.title), plannedRoute.distanceKm.toFixed(1)])}</Text>
           ) : null}
         </View>
+        )}
       </View>
 
       <View className="gap-3">
@@ -94,7 +101,7 @@ export default function ActiveRunScreen() {
   );
 }
 
-/** Expo Go stops GPS when the iPhone locks. The real app keeps recording, so it does not need this. */
+/** For when a locked phone would stop recording: GPS in Expo Go, and treadmill steps on Android. */
 function KeepScreenOn() {
   useKeepAwake();
   return null;
