@@ -46,6 +46,7 @@ export default function EditProfileScreen() {
     String(profile?.preferred_distance_km ?? 5),
   );
   const [weeklyGoal, setWeeklyGoal] = useState(String(profile?.weekly_goal_km ?? 25));
+  const [weight, setWeight] = useState(profile?.weight_kg ? String(profile.weight_kg) : '');
   const [bannerStyle, setBannerStyle] = useState<BannerStyle>(profile?.banner_style ?? 'film');
   const [bannerColor, setBannerColor] = useState(profile?.banner_color ?? BANNER_COLORS[0]);
   const [bannerUri, setBannerUri] = useState(profile?.banner_media_uri ?? null);
@@ -110,6 +111,11 @@ export default function EditProfileScreen() {
       Alert.alert(t('Name required'), t('Add a display name so others know who you are.'));
       return;
     }
+    const weightKg = weight.trim() ? Number(weight.replace(',', '.')) : null;
+    if (weightKg != null && !(weightKg >= 20 && weightKg <= 300)) {
+      Alert.alert(t('Check your weight'), t('Enter your weight in kilograms, or leave it empty.'));
+      return;
+    }
     try {
       setSaving(true);
       const cleanUsername =
@@ -126,6 +132,7 @@ export default function EditProfileScreen() {
         experience_level: experience,
         preferred_distance_km: Number(preferredDistance) || 5,
         weekly_goal_km: Number(weeklyGoal) || 25,
+        weight_kg: weightKg,
         banner_style: bannerStyle,
         banner_color: bannerColor,
         banner_media_uri: bannerUri,
@@ -226,6 +233,13 @@ export default function EditProfileScreen() {
           onChangeText={setBio}
           multiline
           placeholder={t('What keeps you lacing up?')}
+        />
+        <Field
+          label={t('Weight (kg)')}
+          value={weight}
+          onChangeText={setWeight}
+          keyboardType="numeric"
+          placeholder={t('Only used to work out calories')}
         />
       </Section>
 

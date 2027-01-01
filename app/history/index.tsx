@@ -33,9 +33,11 @@ export default function HistoryScreen() {
                 <Text className="font-extrabold text-ink">{t(run.title)}</Text>
                 <Text className="mt-1 text-xs text-muted">{shortDate(run.startedAt)}</Text>
                 <Text className="mt-2 text-sm text-muted">{t('{0} km · {1} · {2}/km', [metersToKm(run.distanceMeters), formatDuration(run.durationSeconds), formatPace(run.averagePaceSecondsPerKm)])}</Text>
-                <View className="mt-3">
-                  <RouteMap points={run.gpsPoints} polyline={run.routePolyline} height={100} />
-                </View>
+                {run.treadmill ? null : (
+                  <View className="mt-3">
+                    <RouteMap points={run.gpsPoints} polyline={run.routePolyline} height={100} />
+                  </View>
+                )}
               </View>
             </GlassSurface>
           </Pressable>

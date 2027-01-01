@@ -32,7 +32,9 @@ export default function RunDetailScreen() {
       </View>
       <View className="mt-3 flex-row gap-3">
         <RunStatCard label={t('Avg pace')} value={t('{0}/km', [formatPace(run.averagePaceSecondsPerKm)])} />
-        <RunStatCard label={t('Best')} value={t('{0}/km', [formatPace(run.bestPaceSecondsPerKm)])} />
+        {run.treadmill ? null : (
+          <RunStatCard label={t('Best')} value={t('{0}/km', [formatPace(run.bestPaceSecondsPerKm)])} />
+        )}
         <RunStatCard label={t('Cal')} value={`${run.calories}`} />
       </View>
 
@@ -42,6 +44,8 @@ export default function RunDetailScreen() {
         </View>
       ) : null}
 
+      {run.treadmill ? null : (
+      <>
       <View className="mt-6">
         <RouteMap points={run.gpsPoints} polyline={run.routePolyline} height={240} interactive kmMarkers="auto" />
       </View>
@@ -50,6 +54,8 @@ export default function RunDetailScreen() {
       {run.splits.map((s) => (
         <Text key={s.km} className="text-muted">{t('Km {0}: {1}/km', [s.km, formatPace(s.paceSecondsPerKm)])}</Text>
       ))}
+      </>
+      )}
 
       {run.caption ? <Text className="mt-4 text-ink">{run.caption}</Text> : null}
 

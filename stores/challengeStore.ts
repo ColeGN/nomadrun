@@ -1,5 +1,6 @@
 import * as Crypto from 'expo-crypto';
 import { create } from 'zustand';
+import { countsForChallenges } from '@/lib/antiCheat';
 import {
   challengeProgressRatio,
   evaluateChallengeProgress,
@@ -79,7 +80,8 @@ export const useChallengeStore = create<ChallengeState>((set, get) => ({
   },
 
   applyRun: async (userId, run) => {
-    const runs = await getLocalRuns();
+    const runs = (await getLocalRuns()).filter(countsForChallenges);
+    const newRun = countsForChallenges(run) ? run : undefined;
     const completed: Challenge[] = [];
     const newRewards: Reward[] = [];
 
@@ -89,7 +91,7 @@ export const useChallengeStore = create<ChallengeState>((set, get) => ({
       if (!challenge || !challenge.is_active) return p;
       if (isHealthBackedChallenge(challenge.challenge_type)) return p;
 
-      const result = evaluateChallengeProgress(challenge, p, runs, run);
+      const result = evaluateChallengeProgress(challenge, p, runs, newRun);
       if (result.completed) {
         completed.push(challenge);
         newRewards.push(makeReward(challenge, userId));
@@ -126,7 +128,7 @@ export const useChallengeStore = create<ChallengeState>((set, get) => ({
       if (!challenge || !challenge.is_active) continue;
       if (!isHealthBackedChallenge(challenge.challenge_type)) continue;
 
-      const activity = await getActivitySince(new Date(p.joined_at));
+      const activity = await getActivitySince(new Date(p.joined_at), countsForChallenges);
       const result = evaluateHealthProgress(challenge, p, activity);
       const idx = nextParticipants.findIndex((x) => x.id === p.id);
       if (idx < 0) continue;

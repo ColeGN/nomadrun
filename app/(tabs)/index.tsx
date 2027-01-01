@@ -13,7 +13,7 @@ import { getTodayActivity, type HealthActivity } from '@/lib/health';
 import { requestStepPermission } from '@/lib/steps';
 import { getJoinedProgress, useChallengeStore } from '@/stores/challengeStore';
 import { useAuthStore } from '@/stores/authStore';
-import { useTotalKm } from '@/stores/runStore';
+import { useRunStore, useTotalKm } from '@/stores/runStore';
 import { useSocialStore } from '@/stores/socialStore';
 import { useT } from '@/lib/i18n';
 
@@ -65,6 +65,11 @@ export default function HomeScreen() {
     }, [syncHealthProgress, userId]),
   );
 
+  const openRun = (treadmill: boolean) => {
+    useRunStore.getState().setTreadmill(treadmill);
+    router.push('/run/prepare');
+  };
+
   return (
     <Screen tabInset>
       <View className="flex-row items-center justify-between">
@@ -96,10 +101,19 @@ export default function HomeScreen() {
       </View>
 
       <Pressable
-        onPress={() => router.push('/run/prepare')}
+        onPress={() => openRun(false)}
         className="mt-6 items-center rounded-full bg-primary py-5"
       >
         <Text className="text-lg font-black text-bg">{t('Start Run')}</Text>
+      </Pressable>
+
+      <Pressable onPress={() => openRun(true)} className="mt-3">
+        <GlassSurface radius={999}>
+          <View className="items-center py-4">
+            <Text className="text-base font-extrabold text-ink">{t('Treadmill')}</Text>
+            <Text className="mt-1 text-xs text-muted">{t('No GPS needed · phone or Apple Watch steps')}</Text>
+          </View>
+        </GlassSurface>
       </Pressable>
 
       <Pressable onPress={() => router.push('/routes')} className="mt-3">

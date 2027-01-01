@@ -60,6 +60,8 @@ export class PedometerProvider implements TrackingProvider {
 
   async backfill(from: number, to: number) {
     if (!RunMotion || to <= from) return [];
-    return [toMotionSample(await RunMotion.query(from, to))];
+    const reading = await RunMotion.query(from, to);
+    // iOS can round the end a hair past `to`, which would put it outside a finished segment.
+    return [toMotionSample({ ...reading, timestamp: Math.min(reading.timestamp, to) })];
   }
 }

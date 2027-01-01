@@ -1,14 +1,19 @@
 import { create } from 'zustand';
-import { validateRunGps, isDuplicateRun } from '@/lib/antiCheat';
+import { validateDistance, validateRunGps, isDuplicateRun } from '@/lib/antiCheat';
 import { bestPaceFromSplits, encodePolyline } from '@/lib/geo';
 import { useAuthStore } from '@/stores/authStore';
+import { getHealthActivity, requestHealthPermissions } from '@/lib/health';
 import { getLocalRuns, upsertLocalRun } from '@/lib/storage';
 import type { SuggestedRoute } from '@/lib/routes';
 import { computeSplits, tracking, type TrackingSnapshot } from '@/src/tracking';
+import { Platform } from 'react-native';
 import type { GpsPoint, LocalRunDraft, PostVisibility, RunType } from '@/types';
 
-/** There is no weight in the profile yet, so calories assume this. */
+/** Used for calories until the runner enters a weight in the profile. */
 const ASSUMED_WEIGHT_KG = 70;
+
+/** Health can hold this much more than the phone counted before it means another device was worn. */
+const WATCH_MARGIN = 1.2;
 
 type RunPhase = 'idle' | 'running' | 'paused' | 'review';
 
@@ -18,6 +23,7 @@ type RunContext = { runType?: RunType; plannedRoute?: SuggestedRoute | null };
 type RunState = {
   phase: RunPhase;
   runType: RunType;
+  treadmill: boolean;
   plannedRoute: SuggestedRoute | null;
   points: GpsPoint[];
   /** Null until the step sensor has reported. */
@@ -27,12 +33,17 @@ type RunState = {
   draft: LocalRunDraft | null;
   history: LocalRunDraft[];
   setRunType: (t: RunType) => void;
+  setTreadmill: (treadmill: boolean) => void;
   setPlannedRoute: (route: SuggestedRoute | null) => void;
   hydrate: () => Promise<void>;
   start: () => Promise<void>;
   pause: () => void;
   resume: () => void;
   stopToReview: () => Promise<void>;
+  /** Replace the step estimate of the run under review with the treadmill's own distance. */
+  setTreadmillDistance: (meters: number) => Promise<void>;
+  /** Use Apple Watch steps from Health for the treadmill run under review, if they have arrived. */
+  syncWatchSteps: () => Promise<void>;
   discard: () => Promise<void>;
   saveDraft: (extra: {
     caption?: string;
@@ -58,11 +69,15 @@ function toDraft(
   if (!workout || !metrics) throw new Error('No run to review');
   const splits = computeSplits(route, workout.segments);
   const averagePace = metrics.averagePaceSecondsPerKm ?? 0;
+  const treadmill = workout.mode === 'indoor';
   return {
     id: workout.id,
     userId: null,
-    title: plannedRoute?.title ?? `${runType[0].toUpperCase()}${runType.slice(1)} run`,
+    title: treadmill
+      ? 'Treadmill run'
+      : (plannedRoute?.title ?? `${runType[0].toUpperCase()}${runType.slice(1)} run`),
     runType,
+    treadmill,
     distanceMeters: metrics.distanceMeters ?? 0,
     steps: metrics.steps ?? undefined,
     durationSeconds: Math.floor(metrics.durationSeconds),
@@ -93,10 +108,11 @@ export function useTotalKm() {
   return totalKm(useRunStore((s) => s.history), profile);
 }
 
-/** Connects the outdoor run screens to the tracking engine, which owns all measurements. */
+/** Connects the run screens to the tracking engine, which owns all measurements. */
 export const useRunStore = create<RunState>((set, get) => ({
   phase: 'idle',
   runType: 'easy',
+  treadmill: false,
   plannedRoute: null,
   points: [],
   steps: null,
@@ -106,7 +122,16 @@ export const useRunStore = create<RunState>((set, get) => ({
   history: [],
 
   setRunType: (t) => set({ runType: t }),
-  setPlannedRoute: (route) => set({ plannedRoute: route }),
+  setTreadmill: (treadmill) => {
+    const { phase } = get();
+    if (phase === 'running' || phase === 'paused') return; // the unfinished run decides
+    set({ treadmill, error: null });
+  },
+  // A route is only for outside, so picking one leaves treadmill mode.
+  setPlannedRoute: (route) => {
+    if (route) get().setTreadmill(false);
+    set({ plannedRoute: route });
+  },
 
   hydrate: async () => {
     set({ history: await getLocalRuns() });
@@ -120,10 +145,13 @@ export const useRunStore = create<RunState>((set, get) => ({
   },
 
   start: async () => {
-    const { runType, plannedRoute } = get();
-    const context: RunContext = { runType, plannedRoute };
+    const { runType, treadmill, plannedRoute } = get();
+    const context: RunContext = { runType, plannedRoute: treadmill ? null : plannedRoute };
     set({ draft: null, error: null });
-    await tracking.start('outdoor', { weightKg: ASSUMED_WEIGHT_KG, context });
+    // Lets a watch fill in for a phone left on the machine. iOS only asks the first time.
+    if (treadmill && Platform.OS === 'ios') await requestHealthPermissions();
+    const weightKg = useAuthStore.getState().profile?.weight_kg ?? ASSUMED_WEIGHT_KG;
+    await tracking.start(treadmill ? 'indoor' : 'outdoor', { weightKg, context });
   },
 
   // Failures reach the screen through `error`.
@@ -134,6 +162,11 @@ export const useRunStore = create<RunState>((set, get) => ({
     const result = await tracking.stop();
     const { runType, plannedRoute } = get();
     const draft = toDraft(result, runType, plannedRoute);
+    if (draft.treadmill) {
+      // Checked when saving instead, because the runner can still type in the distance.
+      set({ phase: 'review', draft, error: null });
+      return;
+    }
     const validation = validateRunGps(
       draft.gpsPoints,
       draft.distanceMeters,
@@ -146,6 +179,35 @@ export const useRunStore = create<RunState>((set, get) => ({
     );
   },
 
+  setTreadmillDistance: async (meters) => {
+    await tracking.correctDistance(meters);
+    set({ draft: toDraft(tracking.snapshot(), get().runType, null) });
+  },
+
+  syncWatchSteps: async () => {
+    const { workout } = tracking.snapshot();
+    if (workout?.mode !== 'indoor' || get().draft?.id !== workout.id) return;
+    const samples = await Promise.all(
+      workout.segments.map(async ({ startedAt, endedAt }) => {
+        const to = endedAt ?? Date.now();
+        const health = await getHealthActivity(new Date(startedAt), new Date(to));
+        return {
+          kind: 'motion' as const,
+          from: startedAt,
+          timestamp: to,
+          steps: health.steps,
+          distanceMeters: health.distanceMeters || null,
+          cadenceSpm: null,
+        };
+      }),
+    );
+    const steps = samples.reduce((sum, s) => sum + s.steps, 0);
+    if (steps <= (get().draft?.steps ?? 0) * WATCH_MARGIN) return;
+    if (!(await tracking.addSteps(workout.id, samples))) return;
+    // The run may have been saved or thrown away while Health was answering.
+    if (get().draft?.id === workout.id) set({ draft: toDraft(tracking.snapshot(), get().runType, null) });
+  },
+
   discard: async () => {
     await tracking.discard();
     set({ phase: 'idle', points: [], steps: null, draft: null, error: null });
@@ -154,6 +216,11 @@ export const useRunStore = create<RunState>((set, get) => ({
   saveDraft: async (extra) => {
     const { draft, history } = get();
     if (!draft) throw new Error('No run to save');
+    if (draft.treadmill) {
+      if (draft.distanceMeters <= 0) throw new Error('Enter the distance shown on the treadmill.');
+      const validation = validateDistance(draft.distanceMeters, draft.durationSeconds);
+      if (!validation.ok) throw new Error(validation.reason);
+    }
     if (isDuplicateRun(draft, history)) {
       throw new Error('Duplicate run detected. Not saved.');
     }
@@ -192,10 +259,10 @@ export const useRunStore = create<RunState>((set, get) => ({
 }));
 
 tracking.subscribe(({ phase, workout, metrics, route, signal, issue }) => {
-  if (workout?.mode === 'indoor') return; // treadmill runs do not use these screens
   const { points } = useRunStore.getState();
   useRunStore.setState({
     ...(phase === 'running' || phase === 'paused' || phase === 'idle' ? { phase } : {}),
+    ...(workout ? { treadmill: workout.mode === 'indoor' } : {}),
     // The engine reuses its array, so copy it when it changes for React to notice.
     points: route.length === points.length ? points : [...route],
     steps: metrics?.steps ?? null,

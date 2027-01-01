@@ -16,6 +16,7 @@ import { calibrateStride } from '@/src/tracking/motion/strideCalibration';
 import type { WorkoutRepository } from '@/src/tracking/storage/workoutRepository';
 import type {
   GpsSignal,
+  MotionSample,
   RawSample,
   RoutePoint,
   StrideCalibration,
@@ -247,6 +248,27 @@ export class TrackingEngine {
       this.workout = corrected;
       this.notify();
       return next != null;
+    });
+  }
+
+  /**
+   * Add step totals another device counted during a finished treadmill workout. Each `from` must
+   * be the start of a segment. The higher total per segment wins. Returns whether any was used.
+   */
+  addSteps(workoutId: string, samples: MotionSample[]) {
+    return this.command(async () => {
+      const workout = this.workout;
+      if (this.phase !== 'finished' || workout?.id !== workoutId || workout.mode !== 'indoor') {
+        return false;
+      }
+      const better = samples.filter(
+        (s) => s.steps > (this.motionState.bySegment[s.from]?.steps ?? 0),
+      );
+      if (!better.length) return false;
+      this.write(() => this.deps.repository.appendSamples(workout.id, better));
+      better.forEach((s) => this.apply(s));
+      this.notify();
+      return true;
     });
   }
 

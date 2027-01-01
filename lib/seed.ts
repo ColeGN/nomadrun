@@ -13,6 +13,7 @@ export const DEMO_PROFILE: Profile = {
   experience_level: 'intermediate',
   preferred_distance_km: 5,
   weekly_goal_km: 25,
+  weight_kg: null,
   is_private: false,
   default_post_visibility: 'public',
   banner_style: 'film',

@@ -84,6 +84,10 @@ export const mn: Record<string, string> = {
     'Өөрийнхөө тухай оруулаарай. Сорил, зорилго, нийтлэл танд тохирно.',
   'Display name': 'Харагдах нэр',
   City: 'Хот',
+  'Weight (kg)': 'Жин (кг)',
+  'Only used to work out calories': 'Зөвхөн калори тооцоход ашиглана',
+  'Check your weight': 'Жингээ шалгана уу',
+  'Enter your weight in kilograms, or leave it empty.': 'Жингээ килограммаар оруулах эсвэл хоосон үлдээнэ үү.',
   'Weekly goal (km)': 'Долоо хоногийн зорилго (км)',
   'What do you like?': 'Танд юу таалагддаг вэ?',
   Experience: 'Туршлага',
@@ -100,6 +104,7 @@ export const mn: Record<string, string> = {
   'Today steps': 'Өнөөдрийн алхам',
   'Today km': 'Өнөөдрийн км',
   'Start Run': 'Гүйлт эхлэх',
+  'No GPS needed · phone or Apple Watch steps': 'GPS хэрэггүй · утас эсвэл Apple Watch-ийн алхам',
   'Best road route': 'Хамгийн сайн маршрут',
   'Real streets · 5–20 km · Google Maps': 'Бодит гудамж · 5–20 км · Google Maps',
   'Community posts': 'Хамт олны нийтлэл',
@@ -377,6 +382,23 @@ export const mn: Record<string, string> = {
   'Choose run type': 'Гүйлтийн төрлөө сонгоно уу',
   'Running only. GPS tracks distance, pace, route, and calories inside NomadRun.':
     'Зөвхөн гүйлт. GPS таны зай, хурд, маршрут, калорийг хэмжинэ.',
+  Outdoor: 'Гадаа',
+  Treadmill: 'Гүйлтийн зам',
+  'Treadmill run': 'Гүйлтийн замын гүйлт',
+  'Start treadmill run': 'Гүйлтийн зам дээр эхлэх',
+  'Distance comes from your steps, so keep your phone on you or wear your Apple Watch. You can enter the treadmill distance at the end.':
+    'Зайг алхмаар тооцох тул утсаа биедээ авч яв эсвэл Apple Watch зүүгээрэй. Төгсгөлд нь гүйлтийн замын заасан зайг оруулж болно.',
+  'Estimated from the steps your phone counts. Apple Watch steps are added when you finish.':
+    'Утасны тоолсон алхмаар ойролцоогоор тооцож байна. Apple Watch-ийн алхам дуусахад нэмэгдэнэ.',
+  'Wore an Apple Watch? Its steps can take a few minutes to arrive. They are added here by themselves.':
+    'Apple Watch зүүсэн үү? Алхам нь ирэхэд хэдэн минут болж магадгүй. Энд өөрөө нэмэгдэнэ.',
+  'Distance on the treadmill (km)': 'Гүйлтийн замын заасан зай (км)',
+  'Your steps give an estimate. Type what the treadmill shows and the next estimate gets better.':
+    'Алхмаар ойролцоогоор тооцсон. Гүйлтийн замын заасан зайг оруулбал дараагийн тооцоо илүү нарийн болно.',
+  'Your phone did not count enough steps for this distance. The run is saved to your km but does not count for challenges.':
+    'Утас энэ зайд хүрэлцэх алхам тоолоогүй байна. Гүйлт таны км-т нэмэгдэх ч сорилд тооцогдохгүй.',
+  'Enter the distance shown on the treadmill.': 'Гүйлтийн замын заасан зайг оруулна уу.',
+  'Enter a distance greater than zero.': 'Тэгээс их зай оруулна уу.',
   'Easy Run': 'Хөнгөн гүйлт',
   'Long Run': 'Урт гүйлт',
   'Easy run': 'Хөнгөн гүйлт',

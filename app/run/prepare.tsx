@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { FullRouteMapModal } from '@/components/FullRouteMapModal';
 import { RouteMap } from '@/components/RouteMap';
+import { GlassChip } from '@/components/ui/GlassChip';
 import { GlassSurface } from '@/components/ui/GlassSurface';
 import { PrimaryButton } from '@/components/ui/PrimaryButton';
 import { Screen } from '@/components/Screen';
@@ -24,6 +25,8 @@ export default function PrepareRunScreen() {
   const t = useT();
   const runType = useRunStore((s) => s.runType);
   const setRunType = useRunStore((s) => s.setRunType);
+  const treadmill = useRunStore((s) => s.treadmill);
+  const setTreadmill = useRunStore((s) => s.setTreadmill);
   const plannedRoute = useRunStore((s) => s.plannedRoute);
   const setPlannedRoute = useRunStore((s) => s.setPlannedRoute);
   const start = useRunStore((s) => s.start);
@@ -35,7 +38,18 @@ export default function PrepareRunScreen() {
   return (
     <Screen>
       <Text className="text-3xl font-black text-ink">{t('Choose run type')}</Text>
-      <Text className="mt-2 text-muted">{t('Running only. GPS tracks distance, pace, route, and calories inside NomadRun.')}</Text>
+      <Text className="mt-2 text-muted">
+        {treadmill
+          ? t('Distance comes from your steps, so keep your phone on you or wear your Apple Watch. You can enter the treadmill distance at the end.')
+          : t('Running only. GPS tracks distance, pace, route, and calories inside NomadRun.')}
+      </Text>
+
+      {unfinished ? null : (
+        <View className="mt-6 flex-row gap-3">
+          <GlassChip label={t('Outdoor')} active={!treadmill} onPress={() => setTreadmill(false)} style={{ flex: 1 }} />
+          <GlassChip label={t('Treadmill')} active={treadmill} onPress={() => setTreadmill(true)} style={{ flex: 1 }} />
+        </View>
+      )}
 
       <View className="mt-6 flex-row flex-wrap gap-3">
         {TYPES.map((type) => {
@@ -53,6 +67,7 @@ export default function PrepareRunScreen() {
         })}
       </View>
 
+      {treadmill ? null : (
       <View className="mt-8">
         <View className="mb-3 flex-row items-center justify-between">
           <Text className="text-lg font-extrabold text-ink">{t('Planned route')}</Text>
@@ -114,13 +129,20 @@ export default function PrepareRunScreen() {
           </Pressable>
         )}
       </View>
+      )}
 
       {error ? <Text className="mt-4 text-sm text-danger">{t(error)}</Text> : null}
 
       <View className="mt-8">
         <PrimaryButton
           label={
-            unfinished ? t('Continue unfinished run') : plannedRoute ? t('Start this route') : t('Start GPS tracking')
+            unfinished
+              ? t('Continue unfinished run')
+              : treadmill
+                ? t('Start treadmill run')
+                : plannedRoute
+                  ? t('Start this route')
+                  : t('Start GPS tracking')
           }
           onPress={async () => {
             if (unfinished) {

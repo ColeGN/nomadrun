@@ -2,6 +2,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import { getDeviceStepsSince } from '@/lib/steps';
 import { getLocalRuns } from '@/lib/storage';
+import type { LocalRunDraft } from '@/types';
 
 export type HealthActivity = {
   steps: number;
@@ -94,12 +95,12 @@ export async function requestHealthPermissions(): Promise<boolean> {
   }
 }
 
-async function getHealthActivitySince(from: Date): Promise<HealthActivity> {
+/** Steps and distance from every device that writes to Health, such as an Apple Watch. */
+export async function getHealthActivity(from: Date, to = new Date()): Promise<HealthActivity> {
   if (isExpoGo()) return EMPTY;
   const HealthKit = await loadKit();
   if (!HealthKit || !HealthKit.isAvailable()) return EMPTY;
 
-  const to = new Date();
   const fromDate = from.getTime() > to.getTime() ? to : from;
 
   try {
@@ -130,17 +131,20 @@ async function getHealthActivitySince(from: Date): Promise<HealthActivity> {
 }
 
 /**
- * Health data when available, otherwise the phone's step sensor and saved GPS runs.
+ * Health data when available, otherwise the phone's step sensor and saved runs.
  * Takes the larger value, because Health reports 0 when read access is denied.
  */
-export async function getActivitySince(from: Date): Promise<HealthActivity> {
+export async function getActivitySince(
+  from: Date,
+  includeRun: (run: LocalRunDraft) => boolean = () => true,
+): Promise<HealthActivity> {
   const [health, deviceSteps, runs] = await Promise.all([
-    getHealthActivitySince(from),
+    getHealthActivity(from),
     getDeviceStepsSince(from),
     getLocalRuns(),
   ]);
   const runMeters = runs
-    .filter((run) => new Date(run.startedAt).getTime() >= from.getTime())
+    .filter((run) => new Date(run.startedAt).getTime() >= from.getTime() && includeRun(run))
     .reduce((sum, run) => sum + run.distanceMeters, 0);
   return {
     steps: Math.max(health.steps, deviceSteps),
